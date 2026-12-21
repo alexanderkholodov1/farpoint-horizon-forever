@@ -11,8 +11,8 @@ here = __import__("os").path.dirname(__file__)
 js = open(__import__("os").path.join(here, "room_bridge.js"), encoding="utf-8").read()
 lines = [ln.strip() for ln in js.splitlines() if ln.strip() and not ln.strip().startswith("//")]
 body = " ".join(lines)
-head = ('<script src="https://www.gstatic.com/firebasejs/%s/firebase-app-compat.js"></script>'
-        '<script src="https://www.gstatic.com/firebasejs/%s/firebase-database-compat.js"></script>'
+head = ('<script defer src="https://www.gstatic.com/firebasejs/%s/firebase-app-compat.js"></script>'
+        '<script defer src="https://www.gstatic.com/firebasejs/%s/firebase-database-compat.js"></script>'
         '<script>%s</script>' % (FIREBASE, FIREBASE, body))
 value = head.replace("\\", "\\\\").replace('"', '\\"')
 path = __import__("os").path.join(here, "..", "export_presets.cfg")

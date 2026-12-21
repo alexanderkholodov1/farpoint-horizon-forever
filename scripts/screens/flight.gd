@@ -371,20 +371,20 @@ func _now_text() -> String:
 			if plan.is_empty():
 				return tr("Wait: mission control is planning your departure")
 			if not plan_ok:
-				return tr("Adjust the departure if you like, then give the GO (SPACE)")
+				return Kit.by_hand(tr("Adjust the departure if you like, then give the GO (SPACE)"), tr("Adjust the departure if you like, then give the GO with the round button"))
 			return tr("Time runs to the burn: the flight computer fires the engine at the planned second")
 		"burn":
 			return tr("The engine burns: watch your path stretch out toward the Moon")
 		"coast":
 			if correction_state == "offered":
-				return tr("Mission control has a correction: give the GO (SPACE)")
+				return Kit.by_hand(tr("Mission control has a correction: give the GO (SPACE)"), tr("Mission control has a correction: give the GO with the round button"))
 			return tr("Nothing to do: you coast toward the Moon and time runs by itself")
 		"capture":
 			return tr("Out of contact behind the Moon: the computer brakes on its own") if los else tr("The flight computer brakes you into orbit around the Moon")
 		"lunar":
-			return tr("You circle the Moon. Look at your orbit, then press SPACE to go down and land")
+			return Kit.by_hand(tr("You circle the Moon. Look at your orbit, then press SPACE to go down and land"), tr("You circle the Moon. Look at your orbit, then tap the round button to go down and land"))
 		"missed":
-			return tr("Press SPACE to try the departure again")
+			return Kit.by_hand(tr("Press SPACE to try the departure again"), tr("Tap the round button to try the departure again"))
 	return ""
 
 
@@ -400,11 +400,14 @@ func _build_minimap() -> void:
 	hud.left_panel = p   # on a phone it shrinks under the readouts and the hint starts after it
 	var v := Kit.vbox(4)
 	p.add_child(v)
-	v.add_child(Kit.caps(tr("Map · M for the big one")))
+	v.add_child(Kit.caps(Kit.by_hand(tr("Map · M for the big one"), tr("Map · tap for the big one"))))
 	minimap = MiniMap.new()
 	minimap.screen = self
 	minimap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(minimap)
+	minimap.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_swap_view())
 
 
 ## The plan's own controls: move the burn earlier or later, make it bigger or smaller, or take mission control's plan.
@@ -752,7 +755,7 @@ func _coast_phase(_delta: float) -> void:
 				hud.action.label = "GO"
 				hud.action.lit = true
 				sfx.beep.play()
-				hud.message(tr("MID-COURSE CORRECTION"), tr("Mission control: a %.1f m/s burn brings your pass to %d km over the Moon. GO? (SPACE)") % [absf(float(correction.dv)), roundi(m.pass_height(correction.pass) / 1000.0)], Kit.C_ACCENT, 0.0)
+				hud.message(tr("MID-COURSE CORRECTION"), Kit.by_hand(tr("Mission control: a %.1f m/s burn brings your pass to %d km over the Moon. GO? (SPACE)"), tr("Mission control: a %.1f m/s burn brings your pass to %d km over the Moon. GO?")) % [absf(float(correction.dv)), roundi(m.pass_height(correction.pass) / 1000.0)], Kit.C_ACCENT, 0.0)
 				hud.hint(tr("Real crews made small corrections on the way: a tiny error at the start grows over 380,000 km."))
 		return
 	if correction_state == "offered":
@@ -905,7 +908,7 @@ func _end_capture(by_computer: bool) -> void:
 		zoom = 1.0
 	var aos: String = (tr("Signal again: the Earth hears you.") + " ") if los else ""
 	hud.message(tr("IN ORBIT AROUND THE MOON"), aos + tr("%d × %d km over its surface.") % [roundi(o.low / 1000.0), roundi(o.high / 1000.0)], Kit.C_OK, 0.0)
-	hud.hint(tr("The Moon holds you now: you go round it without burning any fuel, a lap about every two hours. The small map shows your orbit. When you are ready, press SPACE to go down to Shackleton's rim."))
+	hud.hint(Kit.by_hand(tr("The Moon holds you now: you go round it without burning any fuel, a lap about every two hours. The small map shows your orbit. When you are ready, press SPACE to go down to Shackleton's rim."), tr("The Moon holds you now: you go round it without burning any fuel, a lap about every two hours. The small map shows your orbit. When you are ready, tap the round button to go down to Shackleton's rim.")))
 
 
 func _lunar_phase(delta: float) -> void:
@@ -937,7 +940,7 @@ func _missed(why: String) -> void:
 	hud.action.label = "RETRY"
 	hud.action.lit = true
 	sfx.alarm.play()
-	hud.message(tr("YOU MISSED THE MOON"), why + " " + tr("Press SPACE to go back to your orbit around the Earth and try the departure again."), Kit.C_WARN, 0.0)
+	hud.message(tr("YOU MISSED THE MOON"), why + " " + Kit.by_hand(tr("Press SPACE to go back to your orbit around the Earth and try the departure again."), tr("Tap the round button to go back to your orbit around the Earth and try the departure again.")), Kit.C_WARN, 0.0)
 	hud.hint(tr("Real missions cannot go back, so they plan the departure with great care. Here you can: try again, or press Skip and the flight computer flies it."))
 	GameState.flight_moment("missed_moon", {})
 
@@ -1204,12 +1207,17 @@ func _span(s: float) -> String:
 	return tr("%d d %d h") % [hours / 24, hours % 24]
 
 
+## From beside the craft to the map and back: the M key, or a tap on the small map.
+func _swap_view() -> void:
+	view = "map" if view == "craft" else "craft"
+	view_auto = false
+	zoom = 1.0
+	hud.message(tr("VIEW"), tr("The map, at true scale") if view == "map" else tr("Next to your craft"), Color.WHITE, 1.0)
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M:
-		view = "map" if view == "craft" else "craft"
-		view_auto = false
-		zoom = 1.0
-		hud.message(tr("VIEW"), tr("The map, at true scale") if view == "map" else tr("Next to your craft"), Color.WHITE, 1.0)
+		_swap_view()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_V and view == "map":
 		var order := ["earth", "trip", "moon"]
 		map_view = order[(order.find(map_view) + 1) % order.size()]

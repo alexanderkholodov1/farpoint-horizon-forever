@@ -48,6 +48,8 @@ var brief: Control
 var steps_box: VBoxContainer
 var step_rows: Array = []
 var shout_panel: PanelContainer   ## The card behind the big moment ("Impact: 19 m/s"), above the action.
+var head: Control              ## The chapter's title, top left.
+var clock_card: Control        ## The panel with the clock, top middle.
 var hint_panel: PanelContainer    ## The dark card behind the line of what to do, so it reads on bright ground.
 var now_lbl: Label             ## The big call to act ("SPACE: ROCKETS NOW!").
 var vside := 0.0               ## The ball's sideways speed (steering and rock hits).
@@ -79,7 +81,7 @@ func enter(args: Dictionary) -> void:
 	then_scenes = args.get("then", [])
 	back = args.get("back", "menu")
 	L = Landing.new()
-	T = L.D.texts
+	T = Kit.texts_by_hand(L.D)
 	saved = Sets.save_world(world)
 	world.cam_free = false
 	world.cam.fov = 50.0
@@ -110,7 +112,7 @@ func exit() -> void:
 
 # ===================================================================================== THE INTERFACE
 func _build_ui() -> void:
-	var head := Kit.vbox(2)
+	head = Kit.vbox(2)
 	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 520, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 3 · Mars Pathfinder · July 4, 1997"))
@@ -119,6 +121,7 @@ func _build_ui() -> void:
 	head.add_child(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	# height and speed, big, top middle
 	var cp := Kit.panel_box(Kit.PAD)
+	clock_card = cp
 	Kit.place(cp, 0.5, 0, 0.5, 0, -170, Kit.MARGIN, 170, Kit.MARGIN + 130)
 	add_child(cp)
 	var cv := Kit.vbox(0)
@@ -160,7 +163,7 @@ func _build_ui() -> void:
 	add_child(steps_panel)
 	steps_box = Kit.vbox(4)
 	steps_panel.add_child(steps_box)
-	for t in [tr("1  Keep it steady (A/D)"), tr("2  Rockets at 98 m (SPACE)"), tr("3  Cut at 21.5 m (C)")]:
+	for t in [Kit.by_hand(tr("1  Keep it steady (A/D)"), tr("1  Keep it steady")), Kit.by_hand(tr("2  Rockets at 98 m (SPACE)"), tr("2  Rockets at 98 m")), Kit.by_hand(tr("3  Cut at 21.5 m (C)"), tr("3  Cut at 21.5 m"))]:
 		var l := Kit.lbl(t, Kit.T_ACTION - 4, Kit.C_DIM, Kit.FONT_B)
 		steps_box.add_child(l)
 		step_rows.append(l)
@@ -217,15 +220,15 @@ func _show_brief() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	brief.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -420, -230, 420, 230)
+	Kit.center_card(p, 840)
 	brief.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
 	v.add_child(Kit.caps(tr("How to land")))
 	v.add_child(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
-	for row in [["1", tr("Keep the lander steady on its rope"), tr("A / D or the mouse, against the swing")],
-			["2", tr("Fire the rockets at 98 m"), tr("SPACE, when the height reaches the gold line")],
-			["3", tr("Cut the rope at 21.5 m"), tr("C, when the height reaches the blue line")]]:
+	for row in [["1", tr("Keep the lander steady on its rope"), Kit.by_hand(tr("A / D or the mouse, against the swing"), tr("With ◀ ▶, against the swing"))],
+			["2", tr("Fire the rockets at 98 m"), Kit.by_hand(tr("SPACE, when the height reaches the gold line"), tr("ROCKETS, when the height reaches the gold line"))],
+			["3", tr("Cut the rope at 21.5 m"), Kit.by_hand(tr("C, when the height reaches the blue line"), tr("CUT, when the height reaches the blue line"))]]:
 		var h := Kit.hbox(Kit.PAD)
 		v.add_child(h)
 		h.add_child(Kit.lbl(row[0], Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
@@ -328,7 +331,7 @@ func _descent(delta: float) -> void:
 	(step_rows[0] as Label).add_theme_color_override("font_color", Kit.C_BAD if absf(L.swing) > 0.17 else Kit.C_OK)
 	var call := ""
 	if not L.fired and L.alt < float(De.rocket_alt) + 40.0:
-		call = tr("SPACE: ROCKETS NOW!") if L.alt <= float(De.rocket_alt) + 8.0 else tr("Get ready: rockets at 98 m")
+		call = Kit.by_hand(tr("SPACE: ROCKETS NOW!"), tr("ROCKETS NOW!")) if L.alt <= float(De.rocket_alt) + 8.0 else tr("Get ready: rockets at 98 m")
 	elif L.fired and not L.released and L.alt < float(De.cut_alt) + 25.0:
 		call = tr("C: CUT THE ROPE NOW!") if L.alt <= float(De.cut_alt) + 4.0 else tr("Get ready: cut at 21.5 m")
 	now_lbl.text = call
@@ -602,7 +605,7 @@ func _show_photo() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -620, -330, 620, 330)
+	Kit.center_card(p, 1240)
 	add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -616,7 +619,7 @@ func _show_photo() -> void:
 		img.texture = load(P.file)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		img.custom_minimum_size = Vector2(640, 268 if i == 0 else 200)
+		img.custom_minimum_size = Vector2(400, 130 if i == 0 else 100) if Kit.compact else Vector2(640, 268 if i == 0 else 200)
 		pics.add_child(img)
 		pics.add_child(Kit.lbl(tr(P.caption) + "  ·  " + P.credit, Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	var side := Kit.vbox(Kit.GAP)
@@ -807,12 +810,13 @@ func touch_keys() -> Array:
 func _phone_layout() -> void:
 	if not Kit.compact:
 		return
-	Kit.place(ladder, 0, 0.5, 0, 0.5, Kit.MARGIN, -150, Kit.MARGIN + 150, 120)
+	Kit.place(ladder, 0, 0.5, 0, 0.5, Kit.MARGIN, -150, Kit.MARGIN + 190, 120)
+	Kit.place(bubble, 0.5, 0, 0.5, 0, -300, 254, 300, 294)
 	steps_box.get_parent().visible = false
-	var radio_card: Control = houston.get_parent().get_parent()
-	Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 330, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 50)
-	houston.custom_minimum_size.x = 300
-	houston.add_theme_font_size_override("font_size", Kit.T_BODY)
+	Kit.phone_top(head, clock_card, houston.get_parent().get_parent(), houston)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 168, 10, 168)
+	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
+	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
 	hint.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(now_lbl, 0, 1, 1, 1, 0, -215, 0, -160)
