@@ -811,10 +811,10 @@ func _phone_layout() -> void:
 	if not Kit.compact:
 		return
 	Kit.place(ladder, 0, 0.5, 0, 0.5, Kit.MARGIN, -150, Kit.MARGIN + 190, 120)
-	Kit.place(bubble, 0.5, 0, 0.5, 0, -300, 218, 300, 262)
+	Kit.place(bubble, 0.5, 0, 0.5, 0, -300, 254, 300, 294)
 	steps_box.get_parent().visible = false
 	Kit.phone_top(head, clock_card, houston.get_parent().get_parent(), houston)
-	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 168, 10, 168)
 	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
 	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)

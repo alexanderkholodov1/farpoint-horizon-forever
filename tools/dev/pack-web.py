@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-WEB = ROOT / "build" / "web"
+WEB = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "build/web")     # build/tour for tools/dev/tour-web.sh
 PIECE = 8 * 1024 * 1024     # before compression: under every free host's limit per file (Cloudflare's is 25 MiB)
 
 data = WEB / "data"

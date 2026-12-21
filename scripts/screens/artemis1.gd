@@ -1916,7 +1916,8 @@ func _phone_layout() -> void:
 	if not stage_rows.is_empty():
 		(stage_rows[0] as Control).get_parent().get_parent().visible = false
 	phone_pause = Kit.phone_top(head, clock_card, radio.get_parent().get_parent(), radio)
-	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 168, 10, 168)
+	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -250, -30, 250, 30)
 	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
 	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
@@ -1927,3 +1928,4 @@ func _phone_layout() -> void:
 	gauge.custom_minimum_size = Vector2(180, 165)
 	gauge_panel.offset_top = gauge_panel.offset_bottom
 	gauge_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	gauge_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN

@@ -1451,6 +1451,7 @@ func _phone_layout() -> void:
 		(stage_rows[0] as Control).get_parent().get_parent().visible = false
 	Kit.phone_top(head, clock_card, radio.get_parent().get_parent(), radio)
 	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -250, -30, 250, 30)
 	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
 	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)

@@ -247,7 +247,7 @@ func _build_ui() -> void:
 	note = Kit.lbl(tr("Simplified: hours of real work in about a minute."), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)
 	(cv if Kit.compact else gv).add_child(note)
 	if Kit.compact:   # under the title, above the table of parts
-		Kit.place(gp, 0, 0, 0, 1, Kit.MARGIN, 60, Kit.MARGIN + 190, -Kit.MARGIN - 146)
+		Kit.place(gp, 0, 0, 0, 1, Kit.MARGIN, 60, Kit.MARGIN + 190, -Kit.MARGIN - 160)
 		gauge.custom_minimum_size = Vector2(140, 120)
 	# right: Mission Control
 	var hp := Kit.panel_box(Kit.PAD)
@@ -334,7 +334,7 @@ func _tile(n: int, P: Dictionary) -> PanelContainer:
 	icon.custom_minimum_size = Vector2(100, 50) if Kit.compact else Vector2(120, 62)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
-	var name_l := Kit.lbl("%d  %s" % [n, tr(P.name)], Kit.T_BODY, Kit.C_TEXT, Kit.FONT_B)
+	var name_l := Kit.lbl("%d  %s" % [n, tr(P.name)], Kit.T_SMALL if Kit.compact else Kit.T_BODY, Kit.C_TEXT, Kit.FONT_B, Kit.compact)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name_l)
 	return pc

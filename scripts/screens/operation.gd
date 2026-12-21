@@ -138,6 +138,7 @@ func _build_ui() -> void:
 		tp.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	else:
 		Kit.place(tp, 1, 1, 1, 1, -520, -236, -Kit.MARGIN, -Kit.MARGIN)
+		tp.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(tp)
 	var tb := Kit.vbox(Kit.GAP)
 	tp.add_child(tb)
