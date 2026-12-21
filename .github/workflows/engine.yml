@@ -3,10 +3,10 @@ name: Engine
 # Builds the game's own web engine (tools/engine/build.sh) when its recipe changes, and reports its size.
 on:
   push:
-    paths: ["tools/engine/**", ".github/workflows/engine.yml"]
+    paths: ["tools/engine/build.sh", "tools/engine/patches/**", ".github/workflows/engine.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: engine-${{ github.ref }}
@@ -35,7 +35,12 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/out" && unzip -qo web_nothreads_release.zip -d t
           echo "wasm $(stat -c %s t/godot.wasm) bytes, gzip $(gzip -9c t/godot.wasm | wc -c)" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: web-engine
-          path: ${{ runner.temp }}/out/web_nothreads_release.zip
+      - name: Publish it under the recipe's name
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=$(bash tools/engine/get.sh --name)
+          zip="$RUNNER_TEMP/out/web_nothreads_release.zip"
+          gh release view "$name" >/dev/null 2>&1 || gh release create "$name" --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Web engine $name" --notes "Godot 4.7.2 built for this game by tools/engine/build.sh. Not a release of the game."
+          gh release upload "$name" "$zip" --clobber
