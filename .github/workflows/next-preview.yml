@@ -9,7 +9,7 @@ on:
     paths-ignore: ["docs/**", "kb/**", "changes/**", "*.md"]
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 concurrency:
@@ -31,6 +31,9 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+      - name: Publish the engine and the data on GitHub Pages
+        run: bash tools/dev/publish-data.sh next
+
       - name: Publish to the channel "next"
         run: |
           npx --yes firebase-tools@15 hosting:channel:deploy next --project aklabs-dev --expires 30d --non-interactive | tee deploy.log
