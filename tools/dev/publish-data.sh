@@ -18,6 +18,7 @@ if ! g clone -q --depth 1 --branch web-data "$remote" "$work/site" 2>/dev/null; 
   if g ls-remote --exit-code --heads "$remote" web-data >/dev/null 2>&1; then echo "web-data exists but could not be read" >&2; exit 1; fi
   mkdir -p "$work/site"
 fi
+was=$(git -C "$work/site" rev-parse HEAD 2>/dev/null || true)
 cd "$work/site"; rm -rf .git; mkdir -p channels; touch .nojekyll
 now=channels/$channel.json; before=channels/$channel.before.json
 if [ -f "$now" ] && ! cmp -s "$now" "$data/files.json"; then mv "$now" "$before"; fi
@@ -29,7 +30,11 @@ git init -q -b web-data
 git add -- .
 git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
   commit -qm "Pieces of the web game, written by tools/dev/publish-data.sh"
-g push -q --force "$remote" web-data
+# only over the state it read: if the other channel published meanwhile, start again from what it left
+if ! g push -q --force-with-lease="web-data:$was" "$remote" web-data; then
+  [ "${2:-1}" -lt 4 ] || { echo "web-data could not be written" >&2; exit 1; }
+  cd "$root"; rm -rf "$work"; exec bash tools/dev/publish-data.sh "$channel" $((${2:-1} + 1))
+fi
 
 host=$(sed -E 's/^\["([^"]+)".*/\1/' "$root/web/hosts.json")
 for sha in $(grep -oE '[0-9a-f]{64}' "$data/files.json"); do
