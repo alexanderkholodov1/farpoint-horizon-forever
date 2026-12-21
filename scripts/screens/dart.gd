@@ -57,6 +57,8 @@ var speed_lbl: Label
 var who_chip: PanelContainer
 var radio: Label
 var hint: Label
+var head: Control              ## The chapter's title, top left.
+var clock_card: Control        ## The panel with the clock, top middle.
 var hint_panel: PanelContainer
 var big: Label
 var big_sub: Label
@@ -86,7 +88,7 @@ func enter(args: Dictionary) -> void:
 	then_scenes = args.get("then", [])
 	back = args.get("back", "menu")
 	A = Approach.new()
-	T = A.D.texts
+	T = Kit.texts_by_hand(A.D)
 	saved = Sets.save_world(world)
 	world.cam_free = false
 	_build_world()
@@ -186,7 +188,7 @@ void fragment() {
 	tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tags)
-	var head := Kit.vbox(2)
+	head = Kit.vbox(2)
 	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 560, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 5 · DART · September 26, 2022"))
@@ -208,6 +210,7 @@ void fragment() {
 		stage_rows.append(l)
 	# the clock
 	var cp := Kit.panel_box(Kit.PAD)
+	clock_card = cp
 	Kit.place(cp, 0.5, 0, 0.5, 0, -190, Kit.MARGIN, 190, Kit.MARGIN + 130)
 	add_child(cp)
 	var cv := Kit.vbox(0)
@@ -326,15 +329,15 @@ func _show_brief() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	brief.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -280, 440, 280)
+	Kit.center_card(p, 880)
 	brief.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
 	v.add_child(Kit.caps(tr("How to play")))
 	v.add_child(Kit.lbl(tr("Push an asteroid"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
-	for row in [["1", tr("Find Dimorphos"), tr("When the dot splits in two, pick the small moon (A/D) and lock it (Enter).")],
-			["2", tr("Steer onto it"), tr("WASD fires small thrusters. Early pulses move the hit far; late ones, little.")],
-			["3", tr("The last picture"), tr("SPACE as late as you dare: the closer, the sharper.")],
+	for row in [["1", tr("Find Dimorphos"), Kit.by_hand(tr("When the dot splits in two, pick the small moon (A/D) and lock it (Enter)."), tr("When the dot splits in two, SWITCH to the small moon and LOCK it."))],
+			["2", tr("Steer onto it"), Kit.by_hand(tr("WASD fires small thrusters. Early pulses move the hit far; late ones, little."), tr("The arrows fire small thrusters. Early pulses move the hit far; late ones, little."))],
+			["3", tr("The last picture"), Kit.by_hand(tr("SPACE as late as you dare: the closer, the sharper."), tr("PHOTO as late as you dare: the closer, the sharper."))],
 			["4", tr("Measure its orbit"), tr("Weeks later, mark the dips in the light to time Dimorphos's orbit.")]]:
 		var h := Kit.hbox(Kit.PAD)
 		v.add_child(h)
@@ -412,16 +415,16 @@ func _steer(delta: float) -> void:
 			_say("Rumi", tr("Fuel is out. That is where we hit."))
 	var miss: float = A.miss(t).length()
 	if not A.hits(t):
-		now_lbl.text = tr("OFF TARGET! WASD!")
+		now_lbl.text = Kit.by_hand(tr("OFF TARGET! WASD!"), tr("OFF TARGET! STEER!"))
 		now_lbl.add_theme_color_override("font_color", Kit.C_BAD)
-	elif now_lbl.text == tr("OFF TARGET! WASD!"):
+	elif now_lbl.text == Kit.by_hand(tr("OFF TARGET! WASD!"), tr("OFF TARGET! STEER!")):
 		now_lbl.text = ""
 	flash.color = Color(1.0, 0.1, 0.05, maxf(flash.color.a, 0.18 * alarm_t)) if alarm_t > 0.0 else flash.color
 	fuel_lbl.text = tr("Fuel: %d%% · miss: %d m") % [int(100.0 * (1.0 - A.used / float(A.P.budget_pulses))), int(miss)]
 	fuel_lbl.add_theme_color_override("font_color", Kit.C_OK if A.hits(t) else Kit.C_BAD)
 	if -t <= float(A.P.photo_window_s):
 		if photo_cm < 0.0 and A.hits(t):
-			now_lbl.text = tr("LAST PICTURE: SPACE!")
+			now_lbl.text = Kit.by_hand(tr("LAST PICTURE: SPACE!"), tr("LAST PICTURE: PHOTO!"))
 			now_lbl.add_theme_color_override("font_color", Kit.C_GOLD)
 		hint.text = tr(T.photo)
 	elif -t <= -float(A.P.real_s) and hint.text != tr(T.real):
@@ -482,7 +485,10 @@ func _start_measure() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	measure_layer.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -620, -120, 620, 300)
+	if Kit.compact:
+		Kit.place(p, 0, 0, 1, 0, Kit.MARGIN, 58, -Kit.MARGIN, 58)
+	else:
+		Kit.place(p, 0.5, 0.5, 0.5, 0.5, -620, -120, 620, 300)
 	measure_layer.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -490,7 +496,7 @@ func _start_measure() -> void:
 	v.add_child(measure_lbl)
 	curve_view = LightCurve.new()
 	curve_view.A = A
-	curve_view.custom_minimum_size = Vector2(1200, 300)
+	curve_view.custom_minimum_size = Vector2(760, 170) if Kit.compact else Vector2(1200, 300)
 	v.add_child(curve_view)
 	_say("Killa", tr("Telescopes on Earth! Each deep dip is Dimorphos passing Didymos. Hit them on the beat!"))
 	_round(0)
@@ -503,7 +509,7 @@ func _round(i: int) -> void:
 	round_done = false
 	(curve_view as LightCurve).after = i == 1
 	(curve_view as LightCurve).marks = marks
-	measure_lbl.text = tr("BEFORE the impact: SPACE when each deep dip crosses the line!") if i == 0 else tr("AFTER the impact: SPACE when each deep dip crosses the line!")
+	measure_lbl.text = Kit.by_hand(tr("BEFORE the impact: SPACE when each deep dip crosses the line!"), tr("BEFORE the impact: MARK when each deep dip crosses the line!")) if i == 0 else Kit.by_hand(tr("AFTER the impact: SPACE when each deep dip crosses the line!"), tr("AFTER the impact: MARK when each deep dip crosses the line!"))
 
 
 ## The light runs by (shown 3 hours of sky each second, said on screen); the line is "now".
@@ -654,7 +660,7 @@ func _show_result() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -520, -280, 520, 280)
+	Kit.center_card(p, 1040)
 	add_child(p)
 	var top := Kit.hbox(Kit.PAD)
 	p.add_child(top)
@@ -665,7 +671,7 @@ func _show_result() -> void:
 	img.texture = photo_tex
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	img.custom_minimum_size = Vector2(380, 300)
+	img.custom_minimum_size = Vector2(250, 200) if Kit.compact else Vector2(380, 300)
 	pv.add_child(img)
 	pv.add_child(Kit.lbl(tr("%.1f cm per pixel (the real last one: about 3)") % photo_cm if photo_cm > 0.0 else tr("No picture taken"), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	var v := Kit.vbox(Kit.GAP)
@@ -693,7 +699,7 @@ func _show_result() -> void:
 		fh.add_child(Kit.chip("NASA", Kit.C_GOLD))
 		var fl := Kit.lbl(tr(F.text), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)
 		fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fl.custom_minimum_size.x = 480
+		fl.custom_minimum_size.x = 300 if Kit.compact else 480
 		fh.add_child(fl)
 		v.add_child(fh)
 	var row2 := Kit.hbox(Kit.GAP)
@@ -794,7 +800,7 @@ func process(delta: float) -> void:
 				tg.items.append([sp2, label, Kit.C_GOLD if sel else Kit.C_ACCENT, sel, size_px, k == 0 and res])
 	tg.queue_redraw()
 	(scope as Scope).t = t
-	draco.visible = phase in ["find", "steer"]
+	draco.visible = phase in ["find", "steer"] and not Kit.compact
 	if draco.visible:
 		var frame := int((float(A.P.start_s) - t) * -1.0)
 		draco.text = "DRACO · 0.29° · %s  ·  frame %06d  ·  %s px" % [tr("black and white"), frame, String.num(A.px(float(A.P.dimorphos_m), t), 0)]
@@ -988,10 +994,10 @@ func _phone_layout() -> void:
 		return
 	if not stage_rows.is_empty():
 		(stage_rows[0] as Control).get_parent().get_parent().visible = false
-	var radio_card: Control = radio.get_parent().get_parent()
-	Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 330, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 50)
-	radio.custom_minimum_size.x = 300
-	radio.add_theme_font_size_override("font_size", Kit.T_BODY)
+	Kit.phone_top(head, clock_card, radio.get_parent().get_parent(), radio)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
+	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
 	hint.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(now_panel, 0.5, 1, 0.5, 1, -10, -210, 10, -160)

@@ -167,7 +167,7 @@ func _show(i: int) -> void:
 	hint_panel = ip
 	info_body = hb[1]
 	info_body.add_theme_font_size_override("font_size", Kit.T_BODY)
-	_say("", tr("Point at an option to know more. Keys: 1 to 9 choose, Enter goes on, Backspace goes back."))
+	_say("", Kit.by_hand(tr("Point at an option to know more. Keys: 1 to 9 choose, Enter goes on, Backspace goes back."), tr("Tap an option to choose it.")))
 	var bp := Kit.panel_box(6 if Kit.compact else 10)
 	if Kit.compact:   # the middle column of a phone, between the question and the board
 		Kit.place(bp, 0, 1, 1, 1, 400, -62, -314, -Kit.MARGIN)
@@ -361,7 +361,7 @@ func _tell_new_problems(r: Dictionary, here: String) -> void:
 			var c: Dictionary = now[t]
 			var at := _q_index(str(c.get("at", "")))
 			if not last_problems.has(t) and at >= 0 and at < q and c.at != here:
-				_later(tr("%s · fix it in %s (click it on the board)") % [t, tr(STAGES[QUESTIONS[at][2]])], Kit.C_BAD if c.level == "fatal" else Kit.C_WARN)
+				_later(Kit.by_hand(tr("%s · fix it in %s (click it on the board)"), tr("%s · fix it in %s (tap it on the board)")) % [t, tr(STAGES[QUESTIONS[at][2]])], Kit.C_BAD if c.level == "fatal" else Kit.C_WARN)
 				break
 	last_problems = now
 

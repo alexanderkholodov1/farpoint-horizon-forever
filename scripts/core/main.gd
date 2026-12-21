@@ -25,6 +25,7 @@ const PAUSABLE := ["design", "builder", "launch", "flight", "landing", "operatio
 
 
 func _ready() -> void:
+	add_to_group("main")
 	randomize()
 	SCREENS = Found.screens()
 	GameState.trace("inicio")
@@ -64,7 +65,7 @@ const MIN_SCALE := 0.8
 ## The phone adaptation (bigger text, compact layouts, the turn card) is off by the team's decision of 2026-11-15: on a
 ## phone the game is drawn as on a laptop, only smaller, so nothing covers anything. The compact layouts stay in the
 ## code, off; true turns them on again.
-const PHONE_ADAPT := false
+const PHONE_ADAPT := true
 
 ## The interface grows on small screens so its text stays readable (a phone in landscape is about 390 CSS pixels tall:
 ## the 1600 x 900 layout shrunk to it makes 13 px text about 6 px), and a phone held upright is asked to turn: the

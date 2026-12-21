@@ -99,6 +99,9 @@ var speed_lbl: Label
 var who_chip: PanelContainer
 var radio: Label
 var hint: Label
+var phone_pause: Button        ## The pause button of the phone's top row.
+var head: Control              ## The chapter's title, top left.
+var clock_card: Control        ## The panel with the clock, top middle.
 var hint_panel: PanelContainer
 var big: Label
 var big_sub: Label
@@ -123,7 +126,7 @@ func enter(args: Dictionary) -> void:
 	then_scenes = args.get("then", [])
 	back = args.get("back", "menu")
 	Fl = Flight.new()
-	T = Fl.D.texts
+	T = Kit.texts_by_hand(Fl.D)
 	saved = Sets.save_world(world)
 	world.cam_free = false
 	thump = Sound.player(self, "thud", -2.0)
@@ -536,7 +539,7 @@ func _build_ui() -> void:
 	frame_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame_box.visible = false
 	add_child(frame_box)
-	var head := Kit.vbox(2)
+	head = Kit.vbox(2)
 	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 600, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 6 · Artemis I · November 16, 2022"))
@@ -556,6 +559,7 @@ func _build_ui() -> void:
 		stv.add_child(l)
 		stage_rows.append(l)
 	var cp := Kit.panel_box(Kit.PAD)
+	clock_card = cp
 	Kit.place(cp, 0.5, 0, 0.5, 0, -200, Kit.MARGIN, 200, Kit.MARGIN + 130)
 	add_child(cp)
 	var cv := Kit.vbox(0)
@@ -691,15 +695,15 @@ func _show_brief() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	brief.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -260, 440, 260)
+	Kit.center_card(p, 880)
 	brief.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
 	v.add_child(Kit.caps(tr("How to play")))
 	v.add_child(Kit.lbl(tr("Everything we learned"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
-	for row in [["1", tr("Launch"), tr("SPACE on the zero. Then fly it as in Missions: lean with ← → onto the green marker, W/S throttle, SPACE drops the boosters and the core stage.")],
-			["2", tr("Around the Moon"), tr("Hold SPACE to burn, let go in the gold band. Then SPACE when the Earth is in the frame.")],
-			["3", tr("Home at Mach 32"), tr("Keep the angle in the corridor (W/S). Then 1 for the drogues and 2 for the mains.")]]:
+	for row in [["1", tr("Launch"), Kit.by_hand(tr("SPACE on the zero. Then fly it as in Missions: lean with ← → onto the green marker, W/S throttle, SPACE drops the boosters and the core stage."), tr("IGNITION on the zero. Then fly it as in Missions: lean with the arrows onto the green marker, slide the throttle, STAGE drops the boosters and the core stage."))],
+			["2", tr("Around the Moon"), Kit.by_hand(tr("Hold SPACE to burn, let go in the gold band. Then SPACE when the Earth is in the frame."), tr("Hold BURN, let go in the gold band. Then PHOTO when the Earth is in the frame."))],
+			["3", tr("Home at Mach 32"), Kit.by_hand(tr("Keep the angle in the corridor (W/S). Then 1 for the drogues and 2 for the mains."), tr("Keep the angle in the corridor with ▲ ▼. Then the drogues and the main parachutes."))]]:
 		var h := Kit.hbox(Kit.PAD)
 		v.add_child(h)
 		h.add_child(Kit.lbl(row[0], Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
@@ -769,7 +773,7 @@ func _start_climb() -> void:
 	hud.action_pressed.connect(_on_stage)
 	hud.warp_picked.connect(func(_w): pilot_warp = true)
 	hud.set_autopilot(false)
-	hud.hint(tr("Lean with ← → to keep the needle on the green marker, W and S move the throttle, Space drops what is empty."))
+	hud.hint(Kit.by_hand(tr("Lean with ← → to keep the needle on the green marker, W and S move the throttle, Space drops what is empty."), tr("Lean with the arrows to keep the needle on the green marker, slide the throttle, and STAGE drops what is empty.")))
 	# the Earth under the climb, seen from above Florida (with its clouds), from about 17 km up
 	horizon = Space.make_earth(HORIZON_R, false)
 	horizon.set_meta("base", Basis(Quaternion(Space.latlon_to_vec(KSC.x, KSC.y).normalized(), Vector3.UP)))
@@ -777,6 +781,7 @@ func _start_climb() -> void:
 	world.stage.add_child(horizon)
 	# the story's own panels step aside for the pilot's
 	gauge_panel.visible = false
+	_phone_story(false)
 	hint.text = ""
 
 
@@ -811,14 +816,14 @@ func _climb(delta: float) -> void:
 	if model.wants_stage():
 		stage_wait += delta
 		hud.action.lit = true
-		now_lbl.text = tr("BOOSTERS EMPTY: SPACE!") if model.boosters_attached else tr("CORE STAGE EMPTY: SPACE!")
+		now_lbl.text = Kit.by_hand(tr("BOOSTERS EMPTY: SPACE!"), tr("BOOSTERS EMPTY: STAGE!")) if model.boosters_attached else Kit.by_hand(tr("CORE STAGE EMPTY: SPACE!"), tr("CORE STAGE EMPTY: STAGE!"))
 		now_lbl.add_theme_color_override("font_color", Kit.C_GOLD)
 		if stage_wait > 4.0:
 			_on_stage()
 			hud.message(tr("STAGE SEPARATION"), tr("The flight computer staged for you."), Kit.C_ACCENT, 2.0)
 	else:
 		hud.action.lit = false
-		if now_lbl.text.ends_with(": SPACE!"):
+		if now_lbl.text in [Kit.by_hand(tr("BOOSTERS EMPTY: SPACE!"), tr("BOOSTERS EMPTY: STAGE!")), Kit.by_hand(tr("CORE STAGE EMPTY: SPACE!"), tr("CORE STAGE EMPTY: STAGE!"))]:
 			now_lbl.text = ""
 	if model.h > 7000.0 and model.h < 20000.0 and not _told.has("maxq"):
 		_told["maxq"] = true
@@ -989,7 +994,7 @@ func _flyby(delta: float) -> void:
 	(gauge as Gauge).band = float(F.band_mph)
 	clock_sub.text = tr("%s mph · 81 miles above the Moon") % _num(speed)
 	if burn_q < 0.0 and phase_t > 2.5:
-		now_lbl.text = tr("HOLD SPACE: BURN!") if speed < float(F.after_mph) - float(F.band_mph) else tr("LET GO!")
+		now_lbl.text = Kit.by_hand(tr("HOLD SPACE: BURN!"), tr("HOLD BURN!")) if speed < float(F.after_mph) - float(F.band_mph) else tr("LET GO!")
 		now_lbl.add_theme_color_override("font_color", Kit.C_GOLD if speed < float(F.after_mph) - float(F.band_mph) else Kit.C_OK)
 	if burn_q < 0.0 and speed > float(F.before_mph) + 20.0 and not burning:
 		burn_q = Fl.burn_quality(speed)
@@ -1032,7 +1037,7 @@ func _earth(delta: float) -> void:
 	var on := world.cam.unproject_position(p)
 	var c := get_viewport().get_visible_rect().size * 0.5
 	(frame_box as PhotoFrame).hot = on.distance_to(c) < 90.0
-	now_lbl.text = tr("SPACE: PICTURE!") if (frame_box as PhotoFrame).hot else ""
+	now_lbl.text = Kit.by_hand(tr("SPACE: PICTURE!"), tr("TAP PHOTO!")) if (frame_box as PhotoFrame).hot else ""
 	if earth_a > 5.5 and earth_q < 0.0:
 		earth_q = 0.0
 		_grade(0.0)
@@ -1069,7 +1074,12 @@ func _start_far() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	photo_layer.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -460, -250, 460, 270)
+	Kit.center_card(p, 920)
+	if Kit.compact:   # above the button that goes on
+		p.anchor_top = 0
+		p.anchor_bottom = 0
+		p.offset_top = 58
+		p.grow_vertical = Control.GROW_DIRECTION_END
 	photo_layer.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -1079,7 +1089,7 @@ func _start_far() -> void:
 	img.texture = load(Fl.D.far.photo)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	img.custom_minimum_size = Vector2(880, 330)
+	img.custom_minimum_size = Vector2(700, 150) if Kit.compact else Vector2(880, 330)
 	v.add_child(img)
 	v.add_child(Kit.lbl(tr("The real picture, from Orion: the Moon and, beyond it, the Earth. Farther than any craft built for people had gone.") + "  ·  " + Fl.D.far.credit, Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	photo_layer.modulate.a = 0.0
@@ -1122,6 +1132,7 @@ func _cabin_beat(lines: Array, next: Callable) -> void:
 	if hud and is_instance_valid(hud):
 		hud.queue_free()
 		hud = null
+		_phone_story(true)
 	red.color.a = 0.0
 	gauge_panel.visible = false
 	now_lbl.text = ""
@@ -1213,7 +1224,7 @@ func _show_map(step: int, title: String, text: String, next: Callable) -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map_layer.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -560, -300, 560, 300)
+	Kit.center_card(p, 1120)
 	map_layer.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -1221,10 +1232,10 @@ func _show_map(step: int, title: String, text: String, next: Callable) -> void:
 	v.add_child(Kit.lbl(title, Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	var m := JourneyMap.new()
 	m.step = step
-	m.custom_minimum_size = Vector2(1080, 300)
+	m.custom_minimum_size = Vector2(760, 200) if Kit.compact else Vector2(1080, 300)
 	v.add_child(m)
 	var t := Kit.lbl(text, Kit.T_BODY + 1, Kit.C_TEXT, Kit.FONT_R, true)
-	t.custom_minimum_size.x = 1060
+	t.custom_minimum_size.x = 740 if Kit.compact else 1060
 	v.add_child(t)
 	var go_btn := Kit.btn(tr("Continue  ·  Enter"), _map_go, Kit.T_BODY)
 	Kit.accent_btn(go_btn, Kit.C_GOLD)
@@ -1290,7 +1301,7 @@ func _entry(delta: float) -> void:
 	corr_n += 1
 	if not Fl.in_corridor(angle):
 		out_t += delta
-		now_lbl.text = tr("TOO STEEP! (W)") if angle < -6.0 else tr("TOO SHALLOW! (S)")
+		now_lbl.text = Kit.by_hand(tr("TOO STEEP! (W)"), tr("TOO STEEP! ▲")) if angle < -6.0 else Kit.by_hand(tr("TOO SHALLOW! (S)"), tr("TOO SHALLOW! ▼"))
 		now_lbl.add_theme_color_override("font_color", Kit.C_BAD)
 		shake = 0.5
 		if out_t > 1.8:
@@ -1346,7 +1357,7 @@ func _start_chutes() -> void:
 	(plasma.material_override as StandardMaterial3D).albedo_color.a = 0.0
 	(gauge as Gauge).mode = "height"
 	gauge_cap.text = tr("Height")
-	hint.text = tr("The parachutes: 1 for the drogues, 2 for the mains, each on its mark.")
+	hint.text = Kit.by_hand(tr("The parachutes: 1 for the drogues, 2 for the mains, each on its mark."), tr("The parachutes: the drogues first, then the mains, each on its mark."))
 	_say("Killa", tr("Through the fire! Now the parachutes!"))
 
 
@@ -1439,6 +1450,7 @@ func _lose(a: String, b: String) -> void:
 	if hud and is_instance_valid(hud):
 		hud.queue_free()
 		hud = null
+		_phone_story(true)
 	phase = "lost"
 	phase_t = 0.0
 	roar.stop()
@@ -1501,7 +1513,7 @@ func _show_result() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -270, 440, 270)
+	Kit.center_card(p, 880)
 	add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -1573,7 +1585,7 @@ func process(delta: float) -> void:
 			if phase == "count":
 				met += delta
 				var n := int(ceil(-met))
-				now_lbl.text = tr("T- %d") % n if met < 0.0 else tr("IGNITION: SPACE!")
+				now_lbl.text = tr("T- %d") % n if met < 0.0 else Kit.by_hand(tr("IGNITION: SPACE!"), tr("TAP IGNITION!"))
 				now_lbl.add_theme_color_override("font_color", Kit.C_GOLD)
 				clock_lbl.text = "T- 00:00:%02d" % maxi(n, 0)
 				if n > 0 and not said_count.has(n):
@@ -1887,6 +1899,14 @@ func touch_keys() -> Array:
 	return []
 
 
+## On a phone the pilot's panel takes the whole top: the story's title, clock and radio step aside for the climb.
+func _phone_story(on: bool) -> void:
+	if Kit.compact:
+		for c in [head, clock_card, phone_pause, radio.get_parent().get_parent()]:
+			c.visible = on
+
+
+
 ## A phone in landscape (Kit.compact): fewer panels and nothing over anything. The stage list goes (the step is in the
 ## title and the call to act), the radio keeps one short line at the top right, the line of what to do sits in the
 ## middle above the touch buttons (scripts/ui/touch_keys.gd), and the big call to act just above it.
@@ -1895,13 +1915,15 @@ func _phone_layout() -> void:
 		return
 	if not stage_rows.is_empty():
 		(stage_rows[0] as Control).get_parent().get_parent().visible = false
-	var radio_card: Control = radio.get_parent().get_parent()
-	Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 330, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 50)
-	radio.custom_minimum_size.x = 300
-	radio.add_theme_font_size_override("font_size", Kit.T_BODY)
+	phone_pause = Kit.phone_top(head, clock_card, radio.get_parent().get_parent(), radio)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
+	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
 	hint.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(now_panel, 0.5, 1, 0.5, 1, -10, -210, 10, -160)
 	now_lbl.add_theme_font_size_override("font_size", Kit.T_ACTION + 2)
 	Kit.place(gauge_panel, 1, 1, 1, 1, -Kit.MARGIN - 200, -Kit.MARGIN - 330, -Kit.MARGIN, -Kit.MARGIN - 96)
-	gauge.custom_minimum_size = Vector2(180, 220)
+	gauge.custom_minimum_size = Vector2(180, 165)
+	gauge_panel.offset_top = gauge_panel.offset_bottom
+	gauge_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN

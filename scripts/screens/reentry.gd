@@ -140,7 +140,7 @@ func process(delta: float) -> void:
 
 func _texts() -> void:
 	if R.phase == "plasma":
-		hint_l.text = tr("Keep the arrow inside the bright band: W or ▲ makes it shallower, S or ▼ steeper.")
+		hint_l.text = Kit.by_hand(tr("Keep the arrow inside the bright band: W or ▲ makes it shallower, S or ▼ steeper."), tr("Keep the arrow inside the bright band: ▲ makes it shallower, ▼ steeper."))
 		var side: String = R.off_side()
 		big_l.text = "%s mph" % _num(R.speed_mph())
 		info_l.text = tr("Angle %.1f°.") % R.angle + " " + (tr("Too steep: the heat shield is overheating!") if side == "steep" else (tr("Too shallow: the capsule could skip off the air!") if side == "shallow" else tr("In the corridor. Good.")))

@@ -83,6 +83,88 @@ static func set_compact(on: bool) -> void:
 	GAP = 6 if on else 10
 	BTN_H = 40 if on else 44
 
+static var _touch := -1
+
+
+## True when the player's hand is a finger: a phone or a tablet (a laptop with a touch screen still has its keys and
+## its pointer). TOUCH_KEYS=1 says so in a test.
+static func touch() -> bool:
+	if _touch < 0:
+		var yes := OS.get_environment("TOUCH_KEYS") != ""
+		if not yes and OS.has_feature("web"):
+			yes = bool(JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches", true))
+		_touch = 1 if yes else 0
+	return _touch == 1
+
+
+## What to do, said for the hand the player has: `keys` names keys and the pointer, `finger` names what is on screen.
+static func by_hand(keys: String, finger: String) -> String:
+	return finger if touch() else keys
+
+
+## A data file's texts, with the ones it says differently for a finger ("touch") when the player has one.
+static func texts_by_hand(d: Dictionary) -> Dictionary:
+	return d.texts.merged(d.get("touch", {}), true) if touch() else d.texts
+
+
+## The button that pauses, for who has no Esc key.
+static func pause_btn() -> Button:
+	var b := Button.new()
+	b.text = "❚❚"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(46, BTN_H)
+	b.add_theme_font_size_override("font_size", T_BODY)
+	b.add_theme_color_override("font_color", C_ON_DARK)
+	b.add_theme_stylebox_override("normal", flat(Color(0.03, 0.05, 0.1, 0.82), Color(C_ON_DARK, 0.35), 10, 1, 8, 6))
+	b.pressed.connect(func(): b.get_tree().call_group("main", "overlay", "pause"))
+	return b
+
+
+## A card in the middle of the screen, as tall as what it says.
+static func center_card(p: Control, width: float) -> void:
+	if compact and width > 780.0:
+		place(p, 0, 0.5, 1, 0.5, MARGIN, 0, -MARGIN, 0)   # the narrowest phones have about 830 units
+	else:
+		place(p, 0.5, 0.5, 0.5, 0.5, -width * 0.5, 0, width * 0.5, 0)
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+
+## The top row of a chapter on a phone, side by side and never over one another: pause, the title, the clock, the
+## radio. The date line goes: the chapter's card said it.
+static func phone_top(head: Control, clock_card: Control, radio_card: Control, radio_text: Label) -> Button:
+	place(head, 0, 0, 1, 0, MARGIN + 54, MARGIN, -MARGIN - 536, MARGIN)
+	head.get_child(0).visible = false
+	var name_l: Label = head.get_child(1)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.add_theme_font_size_override("font_size", T_STAT)
+	legible(name_l)
+	var b := pause_btn()
+	place(b, 0, 0, 0, 0, MARGIN, MARGIN, MARGIN + 46, MARGIN + BTN_H)
+	head.get_parent().add_child(b)
+	place(clock_card, 1, 0, 1, 0, -MARGIN - 528, MARGIN, -MARGIN - 308, MARGIN)
+	for l in clock_card.find_children("*", "Label", true, false):
+		if l.get_parent() is HBoxContainer:
+			continue
+		if l.get_theme_font_size("font_size") > T_CLOCK:
+			l.add_theme_font_size_override("font_size", T_CLOCK)
+		else:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	place(radio_card, 1, 0, 1, 0, -MARGIN - 300, MARGIN, -MARGIN, MARGIN)
+	radio_text.custom_minimum_size.x = 270
+	radio_text.add_theme_font_size_override("font_size", T_BODY)
+	return b
+
+
+## A button's text without the key that also presses it ("Continue  ·  Enter"), for a finger; as it is, for a keyboard.
+static func no_key(text: String) -> String:
+	if not touch():
+		return text
+	var cut := text.rsplit("·", true, 1)
+	if cut.size() == 2 and cut[1].strip_edges() in ["Enter", "Esc", "R", "N", "P", "M", "1", "2"]:
+		return cut[0].strip_edges()
+	return text.replace("(Esc)", "").strip_edges()
+
+
 static var _frost: ShaderMaterial
 static var _num_font: FontVariation
 static var _mode_loaded := false
@@ -332,7 +414,7 @@ static func lbl(text: String, size := 16, color := C_TEXT, font: Font = FONT_R, 
 
 static func btn(text: String, cb: Callable, size := 16, min_w := 0.0) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = no_key(text)
 	b.add_theme_font_size_override("font_size", size)
 	b.pressed.connect(func(): UiSound.play("click"))
 	b.pressed.connect(cb)

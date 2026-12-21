@@ -72,7 +72,7 @@ func setup(st: Dictionary, f_callable: Callable, light_s: float, speed_mps: floa
 	acts.add_child(bands_row)
 	_bands()
 	acts.add_child(Kit.btn(tr("Wayra, take it"), func(): _finish("bot"), Kit.T_SMALL))
-	status = Kit.lbl(tr("Click the faint line to tune to it, then narrow the filter."), Kit.T_BODY, Kit.C_ACCENT, Kit.FONT_R, true)
+	status = Kit.lbl(Kit.by_hand(tr("Click the faint line to tune to it, then narrow the filter."), tr("Tap the faint line to tune to it, then narrow the filter.")), Kit.T_BODY, Kit.C_ACCENT, Kit.FONT_R, true)
 	add_child(status)
 	rng.randomize()
 
@@ -144,7 +144,7 @@ func step(delta: float) -> void:
 		if inside() and band < BANDS.size() - 1:
 			status.text = tr("On it. Narrow the filter: less noise gets in, the line stands out.")
 		elif absf(f - tuner) < span() * 0.5:
-			status.text = tr("The line is in view. Click right on it.")
+			status.text = Kit.by_hand(tr("The line is in view. Click right on it."), tr("The line is in view. Tap right on it."))
 		else:
 			status.text = tr("Not in view. Widen the filter and look for the faint line.")
 

@@ -191,6 +191,8 @@ func build(heading: String, action_label: String, keys_text: String, four_way :=
 	skip.custom_minimum_size.y = Kit.BTN_H
 	tr_box.add_child(skip)
 	_top_right = tr_box
+	if Kit.compact or Kit.touch():
+		tr_box.add_child(Kit.pause_btn())
 	# the message, straight on the scene, and the hint in its own panel
 	big = Kit.lbl("", Kit.T_SHOUT, Kit.C_ON_DARK, Kit.FONT_T)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
