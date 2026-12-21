@@ -46,6 +46,12 @@
    92
   ]
  },
+ "touch": {
+  "find": "Through DRACO, DART's camera. Watch the dot: when it splits in two, SWITCH to the small moon and LOCK it.",
+  "steer": "Keep the hit on Dimorphos: the arrows fire thrusters. Alarms: the aim drifts, correct it fast!",
+  "photo": "Take the last PHOTO as late as you dare: the closer, the sharper. After the impact there is no signal.",
+  "measure": "Weeks later, telescopes watch the pair's light (3 hours each second): MARK when each deep dip crosses the line."
+ },
  "texts": {
   "find": "Through DRACO, DART's camera. Watch the dot: when it splits in two, pick the small moon (A/D) and lock it (Enter).",
   "fast": "Four hours from impact: shown 1,500 times faster.",

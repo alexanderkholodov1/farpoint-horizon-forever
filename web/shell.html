@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>$GODOT_PROJECT_NAME</title>
+<meta name="description" content="Six real NASA missions, four guinea pigs who were there, and one space mission that is all yours. A free 3D game in your browser.">
+<meta name="theme-color" content="#02050b">
+$GODOT_HEAD_INCLUDE
+<style>
+@font-face { font-family: "FH"; src: url(brand.woff2) format("woff2"); font-display: block; }
+html, body { margin: 0; height: 100%; background: #02050b; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#load { position: fixed; inset: 0; background: #02050b; color: #f5f7ff; display: grid; place-content: center; justify-items: center;
+  font-family: "FH", system-ui, sans-serif; text-align: center; padding: 24px; transition: opacity .6s ease; }
+#load.gone { opacity: 0; pointer-events: none; }
+#arc { width: min(78vw, 780px); overflow: visible; }
+#arc path { fill: none; stroke-width: 3; stroke-linecap: round; }
+#arc .way { stroke: #16264a; }
+#arc .done { stroke: url(#dawn); }
+#sun { transition: opacity .4s; }
+h1 { margin: 18px 0 0; font-size: clamp(30px, 6.1vw, 76px); font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+h1 b { color: #7ab8ff; letter-spacing: .07em; font-weight: 700; }
+#say { margin: 18px 0 0; min-height: 1.5em; font: 400 clamp(15px, 1.5vw, 19px)/1.5 system-ui, sans-serif; color: #b1bcd6; max-width: 36em; }
+#num { font-variant-numeric: tabular-nums; }
+#again { display: none; margin-top: 22px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 10px; background: #f2b45c;
+  color: #1a1206; font: 600 17px/1 system-ui, sans-serif; cursor: pointer; }
+#again:focus-visible { outline: 3px solid #7ab8ff; outline-offset: 3px; }
+.broken #again { display: inline-block; }
+.broken #num { display: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<main id="load" role="status">
+  <svg id="arc" viewBox="0 0 780 90" aria-hidden="true">
+    <defs>
+      <linearGradient id="dawn"><stop offset="0" stop-color="#1f4bb0"/><stop offset=".55" stop-color="#d9803c"/><stop offset="1" stop-color="#ffe3a6"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffdf9e" stop-opacity=".95"/><stop offset=".25" stop-color="#e08a44" stop-opacity=".45"/><stop offset="1" stop-color="#e08a44" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path class="way" d="M4 70 Q390 0 776 70"/>
+    <path class="done" id="done" pathLength="1" stroke-dasharray="0 1" d="M4 70 Q390 0 776 70"/>
+    <circle id="sun" r="46" cx="4" cy="70" fill="url(#glow)"/>
+  </svg>
+  <h1>Farpoint <b>HORIZON</b></h1>
+  <p id="say"><span id="text"></span> <span id="num"></span></p>
+  <button id="again" type="button"></button>
+</main>
+<noscript>Farpoint HORIZON needs JavaScript to run.</noscript>
+<script>window.FP_FILES = /*FP_FILES*/null/*FP_FILES*/;</script>
+<script src="delivery.js"></script>
+<script src="$GODOT_URL"></script>
+<script>
+(function () {
+  const CONFIG = $GODOT_CONFIG;
+  const es = (navigator.language || "").toLowerCase().startsWith("es");
+  const T = es ? {
+    load: "Preparando el despegue", start: "Encendiendo motores", again: "Intentar de nuevo",
+    net: "La descarga se interrumpió. Lo que ya bajó queda guardado y continúa desde ahí.",
+    old: "Este navegador no puede mostrar el juego. Pruébalo con una versión reciente de Chrome, Edge, Firefox o Safari.",
+    odd: "El juego se detuvo al arrancar. Cierra otras pestañas y vuelve a intentarlo.",
+  } : {
+    load: "Getting ready for launch", start: "Starting the engines", again: "Try again",
+    net: "The download was interrupted. What has arrived is kept, and it goes on from there.",
+    old: "This browser cannot show the game. Try a recent version of Chrome, Edge, Firefox or Safari.",
+    odd: "The game stopped while starting. Close other tabs and try again.",
+  };
+  document.documentElement.lang = es ? "es" : "en";
+  const $ = (id) => document.getElementById(id);
+  const load = $("load"), done = $("done"), sun = $("sun");
+  let over = false;
+  $("again").textContent = T.again;
+  $("again").onclick = () => location.reload();
+  function say(text) { $("text").textContent = text; }
+  function broken(text, err) {
+    if (over) return;
+    over = true;
+    console.error(err);
+    say(text);
+    load.classList.add("broken");
+    load.setAttribute("role", "alert");
+    $("again").focus();
+  }
+  function progress(n, of) {
+    const t = of ? n / of : 0, u = 1 - t;
+    done.setAttribute("stroke-dasharray", t + " 1");
+    sun.setAttribute("cx", u * u * 4 + 2 * u * t * 390 + t * t * 776);
+    sun.setAttribute("cy", u * u * 70 + t * t * 70);
+    $("num").textContent = n < of ? (n / 1e6).toFixed(1) + " / " + (of / 1e6).toFixed(1) + " MB" : "";
+    if (!over) say(n < of ? T.load : T.start);
+  }
+  say(T.load);
+  if (typeof DecompressionStream === "undefined" || Engine.getMissingFeatures({ threads: false }).length) return broken(T.old, "missing features");
+  FPDelivery.onProgress = progress;
+  FPDelivery.onFail = (e) => broken(T.net, e);
+  const early = (e) => { if (!FPDelivery.failed) broken(T.odd, e.reason || e.message); };
+  addEventListener("unhandledrejection", early);
+  FPDelivery.start();
+  new Engine(CONFIG).startGame().then(() => {
+    over = true;
+    removeEventListener("unhandledrejection", early);
+    load.classList.add("gone");
+    setTimeout(() => load.remove(), 700);
+    FPDelivery.tidy();
+  }, (e) => broken(FPDelivery.failed ? T.net : T.odd, e));
+}());
+</script>
+</body>
+</html>

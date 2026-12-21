@@ -19,7 +19,7 @@ var _held := {}
 
 
 static func wanted() -> bool:
-	return Kit.compact or DisplayServer.is_touchscreen_available() or OS.get_environment("TOUCH_KEYS") != ""
+	return Kit.compact or Kit.touch()
 
 
 ## Adds the bar to a screen (over everything it draws), if this device needs it. Returns it, or null.
