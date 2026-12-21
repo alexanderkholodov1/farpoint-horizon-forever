@@ -68,7 +68,7 @@ static var _cells: ImageTexture
 ## marks the cell (1) from the gap (0), for the shader's shine.
 static func _cell_texture() -> ImageTexture:
 	if _cells == null:
-		var img := Image.create(64, 32, false, Image.FORMAT_RGBA8)
+		var img := Image.create_empty(64, 32, false, Image.FORMAT_RGBA8)
 		for y in 32:
 			for x in 64:
 				var ex: int = mini(x, 63 - x)

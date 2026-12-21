@@ -45,7 +45,7 @@ func setup(st: Dictionary, f_callable: Callable, light_s: float, speed_mps: floa
 	var away := tr("away from Earth") if speed_mps >= 0.0 else tr("toward Earth")
 	add_child(Kit.lbl(tr("%s (%s) sees your craft %d° up, %.2f light-seconds away. It moves %.1f km/s %s, so its tone is shifted %+.0f kHz (Doppler).") % [
 		station.name, tr(station.place), roundi(station.elev), light_s, absf(speed_mps) / 1000.0, away, f_of.call() / 1000.0], Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
-	img = Image.create(COLS, ROWS, false, Image.FORMAT_RGB8)
+	img = Image.create_empty(COLS, ROWS, false, Image.FORMAT_RGB8)
 	img.fill(Kit.C_BG)
 	tex = ImageTexture.create_from_image(img)
 	view = TextureRect.new()

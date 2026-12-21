@@ -68,6 +68,9 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
 
+      - name: Publish the engine and the data on GitHub Pages
+        run: bash tools/dev/publish-data.sh release
+
       - name: Publish to Firebase Hosting
         run: npx --yes firebase-tools@15 deploy --only hosting --project aklabs-dev --non-interactive -m "${{ steps.version.outputs.version }}"
 
