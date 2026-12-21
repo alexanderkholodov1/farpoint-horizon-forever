@@ -1,0 +1,16 @@
+--- a/drivers/gles3/shader_gles3.cpp
++++ b/drivers/gles3/shader_gles3.cpp
+@@ -708,10 +708,10 @@
+ 	}
+ 	p_version->variants.reserve(variant_count);
+ 	for (int i = 0; i < variant_count; i++) {
++		// Farpoint HORIZON: nothing is compiled ahead. The default specialization has every kind of light on and costs
++		// about 5 s per variant through ANGLE/Direct3D; no draw asks for it. _version_bind_shader compiles the exact
++		// specialization a draw needs, the first time it needs it.
+ 		p_version->variants.push_back(AHashMap<uint64_t, Version::Specialization>());
+-		Version::Specialization spec;
+-		_compile_specialization(spec, i, p_version, specialization_default_mask);
+-		p_version->variants[i].insert(specialization_default_mask, spec);
+ 	}
+ 	if (use_cache) {
+ 		_save_to_cache(p_version);

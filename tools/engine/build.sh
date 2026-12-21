@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Builds the game's own Godot web template: Godot's official source, unmodified, compiled with only the modules the
-# game uses, so a player downloads a smaller engine. Runs on Linux (CI: .github/actions/engine).
+# Builds the game's own Godot web template: Godot's official source with the small changes of tools/engine/patches/ (each
+# says why), compiled with only the modules the game uses, so a player downloads a smaller engine. Runs on Linux (CI: .github/actions/engine).
 # What is left out and why it is safe: docs/guides/web-delivery.md. A piece that starts using a module that is off here
 # (physics, navigation, networking, video, GLTF or JPG read at run time) turns it on in OPTIONS.
 # Usage: tools/engine/build.sh <work folder> <output .zip>   (needs git, scons and an activated emsdk)
 set -euo pipefail
 GODOT_TAG=4.7.2-stable
 work=$1; out=$(realpath -m "$2")
+here=$(cd "$(dirname "$0")" && pwd)
 
 OPTIONS=(
   platform=web target=template_release arch=wasm32 threads=no production=yes use_closure_compiler=yes debug_symbols=no
@@ -28,7 +29,9 @@ OPTIONS=(
 mkdir -p "$work"
 [ -d "$work/godot" ] || git clone -q --depth 1 --branch "$GODOT_TAG" https://github.com/godotengine/godot.git "$work/godot"
 cd "$work/godot"
-scons -j"$(nproc)" progress=no "${OPTIONS[@]}" ${ENGINE_EXTRA:-}
+git checkout -q -- .
+for p in "$here"/patches/*.patch; do git apply --verbose "$p"; done
+scons -j"$(nproc)" progress=no ${SCONS_CACHE_DIR:+cache_path="$SCONS_CACHE_DIR"} "${OPTIONS[@]}" ${ENGINE_EXTRA:-}
 mkdir -p "$(dirname "$out")"
 cp bin/godot.web.template_release.wasm32.nothreads.zip "$out"
 unzip -l "$out"

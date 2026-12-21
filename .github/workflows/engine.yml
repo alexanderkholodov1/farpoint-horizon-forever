@@ -22,7 +22,14 @@ jobs:
         with:
           version: 4.0.11
       - run: pip install scons==4.10.1
+      - uses: actions/cache@v4
+        with:
+          path: ~/scons-cache
+          key: engine-objects-${{ github.sha }}
+          restore-keys: engine-objects-
       - name: Build
+        env:
+          SCONS_CACHE_DIR: /home/runner/scons-cache
         run: bash tools/engine/build.sh "$RUNNER_TEMP/engine" "$RUNNER_TEMP/out/web_nothreads_release.zip"
       - name: Report the size
         run: |
