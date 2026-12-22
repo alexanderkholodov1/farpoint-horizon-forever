@@ -27,7 +27,7 @@ class Dial extends Control:
 
 	func _process(delta: float) -> void:
 		_pulse += delta
-		queue_redraw()
+		Kit.redraw_if_new(self, [snappedf(pitch, 0.1), snappedf(marker, 0.1), tolerance, caption, int(_pulse * Kit.LIVE_HZ)])
 
 	func _draw() -> void:
 		var r := minf(size.y - 46.0, size.x - 92.0)
@@ -83,7 +83,7 @@ class Lever extends Control:
 		mouse_default_cursor_shape = Control.CURSOR_VSIZE
 
 	func _process(_d: float) -> void:
-		queue_redraw()
+		Kit.redraw_if_new(self, [snappedf(value, 0.002), title, marks.duplicate()])
 
 	func _slot() -> Rect2:
 		return Rect2(Vector2(size.x / 2.0 - 9.0, 34.0), Vector2(18.0, size.y - 74.0))
@@ -150,7 +150,8 @@ class Gauge extends Control:
 	func _process(delta: float) -> void:
 		_t += delta
 		_shown = lerpf(_shown, clampf(value, 0.0, 1.2), clampf(delta * 6.0, 0.0, 1.0))
-		queue_redraw()
+		var moves: bool = look == "tank" or (look == "climb" and _shown < 0.995) or (look == "needle" and value >= warn_at)
+		Kit.redraw_if_new(self, [snappedf(_shown, 0.003), text, title, look, color, warn_at, bad_at, value >= warn_at, value >= bad_at, int(_t * Kit.LIVE_HZ) if moves else 0])
 
 	func _draw() -> void:
 		var col := color
@@ -235,7 +236,7 @@ class BigButton extends Control:
 	func _process(delta: float) -> void:
 		_t += delta
 		_down = maxf(0.0, _down - delta * 4.0)
-		queue_redraw()
+		Kit.redraw_if_new(self, [_down, label, lit, color, int(_t * Kit.LIVE_HZ) if lit else 0])
 
 	func press() -> void:
 		_down = 1.0
@@ -359,7 +360,8 @@ class TimingRing extends Control:
 		_t += delta
 		_grade_t += delta
 		visible = active or _grade_t < 1.6
-		queue_redraw()
+		if visible:
+			queue_redraw()
 
 	func _draw() -> void:
 		var c := size * 0.5

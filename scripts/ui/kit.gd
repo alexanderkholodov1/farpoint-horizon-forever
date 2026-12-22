@@ -238,6 +238,19 @@ static func _apply(m: String) -> void:
 	f.set_shader_parameter("lift_to", Color(1, 1, 1) if m == "light" else Color(0, 0, 0))
 
 
+## Something drawn by code is drawn again only when what it shows changed (`looks`: every value its drawing uses); what
+## moves by itself (a flame, a glow) moves LIVE_HZ times a second. Drawing every instrument on every frame was a large
+## part of the frame in a browser (issue #21).
+const LIVE_HZ := 15.0
+
+
+static func redraw_if_new(c: Control, looks: Array) -> void:
+	looks.append_array([mode, TranslationServer.get_locale()])   # the appearance and the language change every drawing
+	if c.get_meta("looks", []) != looks:
+		c.set_meta("looks", looks)
+		c.queue_redraw()
+
+
 ## The frosted-glass material of the panels (one shared instance).
 static func frost() -> ShaderMaterial:
 	if _frost == null:

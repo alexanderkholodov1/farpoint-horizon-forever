@@ -50,6 +50,7 @@ var r_park := 6.55e6
 var t_launch := 0.0
 var u := 6.371e5                     ## metres per map unit
 var dv_plan := DV_DEFAULT
+var minimap_age := 1.0       ## Seconds since the small map was drawn.
 var replans := 0             ## Laps in a row on which no departure met the Moon.
 var shift_deg := 0.0
 var job := {}
@@ -1155,7 +1156,10 @@ func _readouts() -> void:
 	if steps_shown != phase:
 		_show_steps()
 	now_lbl.text = "▶  " + _now_text()
-	minimap.queue_redraw()
+	minimap_age += get_process_delta_time()
+	if minimap_age > 0.1:   # ten times a second is smooth on a map this small
+		minimap_age = 0.0
+		minimap.queue_redraw()
 	hud.clock.text = FlightHud.met_text(m.t - t_launch)
 	var dtd := Time.get_datetime_dict_from_unix_time(UNIX_DAY0 + int(m.t))
 	hud.value("utc", "%d-%02d-%02d %02d:%02d" % [dtd.year, dtd.month, dtd.day, dtd.hour, dtd.minute])

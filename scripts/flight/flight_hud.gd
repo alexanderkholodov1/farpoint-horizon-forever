@@ -403,7 +403,11 @@ func add_readout(name_: String, label: String) -> void:
 func value(name_: String, text: String, col := Color.WHITE) -> void:
 	var l: Label = _values[name_]
 	l.text = text
-	l.add_theme_color_override("font_color", Kit.C_TEXT if col == Color.WHITE else Kit.ink(col))
+	# only when it changes: setting a theme colour lays the text out again, and this runs every frame
+	var ink: Color = Kit.C_TEXT if col == Color.WHITE else Kit.ink(col)
+	if l.get_meta("ink", Color.TRANSPARENT) != ink:
+		l.set_meta("ink", ink)
+		l.add_theme_color_override("font_color", ink)
 
 
 ## Adds a gauge; set it with gauge(name, 0..1, text).
