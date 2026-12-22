@@ -204,7 +204,7 @@ func _celebrate(s: Dictionary, last_sim: Dictionary) -> void:
 	pts_lbl = Kit.legible(Kit.lbl(tr("%d points") % 0, Kit.T_CLOCK, Color(0.62, 0.82, 1.0), Kit.font_num()))
 	pts_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(pts_lbl)
-	var skip := Kit.legible(Kit.lbl(tr("Click or press any key for your report"), Kit.T_BODY, Kit.C_ON_DARK, Kit.FONT_R), 1.3)
+	var skip := Kit.legible(Kit.lbl(Kit.by_hand(tr("Click or press any key for your report"), tr("Tap for your report")), Kit.T_BODY, Kit.C_ON_DARK, Kit.FONT_R), 1.3)
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	skip.modulate.a = 0.0
 	v.add_child(skip)
@@ -365,7 +365,7 @@ func _photo_column(cols: HBoxContainer, flight: Dictionary, last_sim: Dictionary
 	if photos.is_empty():
 		c.add_child(Kit.lbl(tr("This mission's pictures are not in the game yet."), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	else:
-		c.add_child(Kit.lbl(tr("Real pictures of your target taken by NASA satellites: the kind your craft sends home. %d of %d came home this time. Click one to see it large.") % [got, photos.size()], Kit.T_SMALL, Kit.C_TEXT, Kit.FONT_R, true))
+		c.add_child(Kit.lbl(Kit.by_hand(tr("Real pictures of your target taken by NASA satellites: the kind your craft sends home. %d of %d came home this time. Click one to see it large."), tr("Real pictures of your target taken by NASA satellites: the kind your craft sends home. %d of %d came home this time. Tap one to see it large.")) % [got, photos.size()], Kit.T_SMALL, Kit.C_TEXT, Kit.FONT_R, true))
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 10)

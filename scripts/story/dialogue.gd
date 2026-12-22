@@ -135,9 +135,16 @@ func _build() -> void:
 	fact_lbl = Kit.lbl("", Kit.T_SMALL + 1, Kit.C_DIM, Kit.FONT_R, true)
 	fact_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fh.add_child(fact_lbl)
-	var foot := Kit.lbl(tr("Click or Enter to go on  ·  Esc skips"), Kit.T_CAPS, Kit.C_DIM, Kit.FONT_R)
+	var foot := Kit.lbl(Kit.by_hand(tr("Click or Enter to go on  ·  Esc skips"), tr("Tap to go on")), Kit.T_CAPS, Kit.C_DIM, Kit.FONT_R)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(foot)
+	if Kit.touch():   # a finger has no Esc
+		var skip := Kit.btn(tr("Skip ▶▶"), func(): _end(true), Kit.T_BODY)
+		skip.focus_mode = Control.FOCUS_NONE
+		skip.z_index = 5
+		Kit.place(skip, 1, 0, 1, 0, -Kit.MARGIN, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + Kit.BTN_H)
+		skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		root.add_child(skip)
 	# the title card: a date and a place, big in the middle
 	# on a soft dark card, so a busy set behind it (a lit screen, a drawn orbit) never crosses the words
 	var card := PanelContainer.new()

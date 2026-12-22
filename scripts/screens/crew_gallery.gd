@@ -1,7 +1,7 @@
 extends "res://scripts/screens/screen.gd"
 ## The Campaign (issue #44; was "The crew"): the story and its six missions, the patches earned, and the four cuy astronauts of the v0.3.0 story side by side on a turntable, each with their name,
 ## station and one line about them. Drag to turn them, the wheel to come closer; 1-4 (or a click on a name) brings one
-## to the front. The models are assets/models/crew/crew_<name>_meshy.glb (assets/source/crew_*.py; docs/design/crew/README.md).
+## to the front. The models are assets/models/crew/crew_<name>_rig.glb (assets/source/crew_*.py; docs/design/crew/README.md).
 ## Names and lines are proposals for the team to confirm (story: docs/design/story-v0.3.0.md).
 
 const Space := preload("res://scripts/world/space_builder.gd")
@@ -32,7 +32,7 @@ func enter(_args: Dictionary) -> void:
 	root = Node3D.new()
 	world.stage.add_child(root)
 	for i in CREW.size():
-		var path := "res://assets/models/crew/crew_%s_meshy.glb" % CREW[i][0]
+		var path := "res://assets/models/crew/crew_%s_rig.glb" % CREW[i][0]
 		var holder := Node3D.new()
 		holder.position = Vector3((i - 1.5) * SPACING, 0, 0)
 		root.add_child(holder)

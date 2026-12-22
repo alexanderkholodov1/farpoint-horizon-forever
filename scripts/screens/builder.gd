@@ -309,7 +309,7 @@ func _fill_left() -> void:
 	if at >= order.size():
 		left_box.add_child(Kit.caps(tr("Your rocket")))
 		left_box.add_child(Kit.lbl(tr("Ready on the pad"), Kit.T_STAT, Kit.C_GOLD, Kit.FONT_T, true))
-		left_box.add_child(Kit.lbl(tr("Drag to look at it from every side, then fly it. Click a part to change it."), Kit.T_BODY, Kit.C_DIM, Kit.FONT_R, true))
+		left_box.add_child(Kit.lbl(Kit.by_hand(tr("Drag to look at it from every side, then fly it. Click a part to change it."), tr("Drag to look at it from every side, then fly it. Tap a part to change it.")), Kit.T_BODY, Kit.C_DIM, Kit.FONT_R, true))
 		for i in order.size():   # what it is made of, from the ground up: each part opens its step again
 			var sl: String = order[i][0]
 			var row := _tile(sl, slots[sl], true)
@@ -319,7 +319,7 @@ func _fill_left() -> void:
 					_fill_left()
 					_fill_steps())
 			left_box.add_child(row)
-		_say("", tr("Point at a part or an answer to know more."))
+		_say("", Kit.by_hand(tr("Point at a part or an answer to know more."), tr("Tap a part or an answer to know more.")))
 	else:
 		var S: Array = order[at]
 		left_box.add_child(Kit.caps(tr("Step %d of %d") % [at + 1, order.size()]))
@@ -327,7 +327,7 @@ func _fill_left() -> void:
 		left_box.add_child(Kit.lbl(tr(S[3]), Kit.T_BODY, Kit.C_DIM, Kit.FONT_R, true))
 		for id in _options(S[0]):
 			left_box.add_child(_tile(S[0], id))
-		_say("", tr("Point at a part to know more. Click it to put it on the rocket."))
+		_say("", Kit.by_hand(tr("Point at a part to know more. Click it to put it on the rocket."), tr("Tap a part to put it on the rocket.")))
 	# a ready rocket, for who would rather start from one
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL

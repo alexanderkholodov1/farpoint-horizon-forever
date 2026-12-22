@@ -2,7 +2,7 @@
   "hosting": {
     "site": "farpoint-horizon-forever",
     "public": "build/web",
-    "ignore": ["**/*.import", "**/.*"],
+    "ignore": ["**/*.import", "**/.*", "data/**"],
     "headers": [
       {
         "source": "**",

@@ -26,3 +26,4 @@
 docs/sources.md merge=union
 # Translations only grow too (one i18n/<piece>.csv per piece, #26): when two branches add lines at the same place, keep both.
 i18n/*.csv merge=union
+*.patch text eol=lf
