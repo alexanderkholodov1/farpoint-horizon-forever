@@ -15,47 +15,48 @@ void vertex() {
 	vcol = COLOR.rgb;
 }
 
-// Bowl-shaped craters with a raised rim, one at most in each cell of a grid `cell` metres wide.
-float craters(vec2 p, float cell, float seed) {
+// Bowl-shaped craters with a raised rim, one at most in each cell of a grid `cell` metres wide: their height (x) and
+// its slope along the ground (y, z), worked out together. Measuring the slope from three heights drew each crater three
+// times, and Direct3D took 4 s to compile it (issue #21).
+vec3 craters(vec2 p, float cell, float seed) {
 	vec2 g = floor(p / cell);
-	float h = 0.0;
+	vec3 h = vec3(0.0);
 	for (int i = -1; i <= 1; i++) {
 		for (int j = -1; j <= 1; j++) {
 			vec2 c = g + vec2(float(i), float(j));
-			if (hash13(vec3(c, seed + 7.7)) < 0.66) {   // most cells are bare ground
-				continue;
-			}
-			vec2 ctr = (c + vec2(hash13(vec3(c, seed)), hash13(vec3(c, seed + 3.1)))) * cell;
+			vec2 to = p - (c + vec2(hash13(vec3(c, seed)), hash13(vec3(c, seed + 3.1)))) * cell;
 			float sz = hash13(vec3(c, seed + 11.3));
 			float rad = cell * (0.06 + 0.3 * sz * sz);   // many small ones, few large
-			float d = length(p - ctr) / rad;
-			if (d < 1.7) {
-				float bowl = d < 1.0 ? -(1.0 - d * d) : 0.0;
-				float rim = 0.3 * exp(-pow((d - 1.0) * 4.5, 2.0));
-				h += (bowl + rim) * rad * 0.22;
-			}
+			float len = max(length(to), 1e-4);
+			float d = len / rad;
+			float here = step(0.66, hash13(vec3(c, seed + 7.7))) * step(d, 1.7);   // most cells are bare ground
+			float inside = step(d, 1.0);
+			float k = (d - 1.0) * 4.5;
+			float rim = 0.3 * exp(-k * k);
+			h += here * 0.22 * vec3((rim - inside * (1.0 - d * d)) * rad, (inside * 2.0 * d - 9.0 * k * rim) * to / len);
 		}
 	}
 	return h;
 }
 
-float relief(vec2 p) {
+// The height of the detail (x) and its slope (y, z).
+vec3 relief(vec2 p) {
 	// shallow: at the pole the Sun grazes the ground, so a little relief already throws long shade
-	return craters(p, 70.0, 1.0) * 0.4 + craters(p, 19.0, 5.0) * 0.35 + craters(p, 6.0, 9.0) * 0.3 + (fbm(vec3(p * 0.6, 0.0)) - 0.5) * 0.025;
+	float e = 0.3;
+	float f0 = fbm(vec3(p * 0.6, 0.0));
+	vec2 df = vec2(fbm(vec3((p + vec2(e, 0.0)) * 0.6, 0.0)), fbm(vec3((p + vec2(0.0, e)) * 0.6, 0.0))) - f0;
+	return craters(p, 70.0, 1.0) * 0.4 + craters(p, 19.0, 5.0) * 0.35 + craters(p, 6.0, 9.0) * 0.3 + vec3(f0 - 0.5, df / e) * 0.025;
 }
 
 void fragment() {
 	vec2 p = mp.xz;
 	float fade = 1.0 - smoothstep(180.0, 1400.0, length(VERTEX));   // the detail fades with distance (no shimmer)
-	float e = 0.3;
-	float h0 = relief(p);
-	float hx = relief(p + vec2(e, 0.0));
-	float hz = relief(p + vec2(0.0, e));
-	vec3 n = normalize(mn + vec3(-(hx - h0) / e, 0.0, -(hz - h0) / e) * fade);
+	vec3 r = relief(p);
+	vec3 n = normalize(mn + vec3(-r.y, 0.0, -r.z) * fade);
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	float grain = 0.88 + 0.24 * vnoise(vec3(p * 2.2, 3.0));
 	float soil = 0.92 + 0.16 * fbm(vec3(p * 0.05, 9.0));        // fresh and old ground, lighter and darker
-	ALBEDO = vcol * tint * mix(1.0, grain, fade) * soil * (1.0 + clamp(h0, -1.0, 0.3) * 0.08 * fade);
+	ALBEDO = vcol * tint * mix(1.0, grain, fade) * soil * (1.0 + clamp(r.x, -1.0, 0.3) * 0.08 * fade);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;
 }
