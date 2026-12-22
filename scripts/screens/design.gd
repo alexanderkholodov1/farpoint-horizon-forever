@@ -33,6 +33,9 @@ const QUESTIONS := [
 ]
 const YEARS := [1, 2, 3, 5, 7, 10]
 
+## The questions that start on the crew's pick, and the step of data/steps.json each belongs to.
+const CREW_PICKS := {"orbit": "orbita", "bus": "plataforma", "instruments": "instrumentos", "launcher": "lanzador"}
+
 static var _mission_id := 0     ## The mission the progress below belongs to.
 static var _reached := 0        ## The furthest question reached in it.
 static var _auto := {}          ## Questions whose answer the game chose (the player never picked one): they follow the craft.
@@ -167,7 +170,7 @@ func _show(i: int) -> void:
 	hint_panel = ip
 	info_body = hb[1]
 	info_body.add_theme_font_size_override("font_size", Kit.T_BODY)
-	_say("", tr("Point at an option to know more. Keys: 1 to 9 choose, Enter goes on, Backspace goes back."))
+	_say("", Kit.by_hand(tr("Point at an option to know more. Keys: 1 to 9 choose, Enter goes on, Backspace goes back."), tr("Tap an option to choose it.")))
 	var bp := Kit.panel_box(6 if Kit.compact else 10)
 	if Kit.compact:   # the middle column of a phone, between the question and the board
 		Kit.place(bp, 0, 1, 1, 1, 400, -62, -314, -Kit.MARGIN)
@@ -293,12 +296,36 @@ func _body_for(id: String) -> String:
 ## A question seen for the first time starts on its best fit, so a player who only presses Continue never builds a
 ## craft that falls short without knowing it.
 func _start_on_best(id: String) -> void:
+	if CREW_PICKS.has(id):
+		_start_as_the_crew_would(id)
+		return
 	var b := _best_for(id, mission.compute())
 	if b != "":
 		_auto[id] = true
 	if b != "" and str(mission.get(id)) != b:
 		mission.set(id, b)
 		GameState.room.design_edited(QUESTIONS[q][1])
+		world.rebuild_ship()
+
+
+## Where the craft goes, its body, its instruments and its rocket start on what the crew's bots would take, by the same
+## rules (scripts/crew/bots.gd; tests/ci/crew.gd proves their craft flies): with nothing on board and the smallest
+## rocket, a player who only presses Continue was stopped on every mission (issue #7).
+func _start_as_the_crew_would(id: String) -> void:
+	if id == "instruments" and not mission.instruments.is_empty():
+		return   # the player's own (a mission being redesigned)
+	if id == "launcher" and mission.launcher == RocketDesign.CUSTOM:
+		return
+	_auto[id] = true
+	var patch: Dictionary = Bots.act(CREW_PICKS[id], mission, {}).patch
+	if patch.is_empty():
+		return
+	for k in patch:
+		mission.set(k, patch[k])
+	GameState.room.design_edited(QUESTIONS[q][1])
+	if patch.has("orbit") and world.stage and world.ship != null:
+		world.stage_design()
+	else:
 		world.rebuild_ship()
 
 
@@ -309,6 +336,10 @@ func _follow_the_craft() -> void:
 	var said := ""
 	for id in _auto.keys():
 		var r: Dictionary = mission.compute()
+		if id == "launcher" and (r.launch_cap <= 0.0 or r.launch_cap < r.mass_total):
+			_start_as_the_crew_would(id)   # the craft outgrew the rocket the game chose
+			said = tr("Your choices changed what the craft needs, so its %s moved to the new best fit.") % tr(STAGES[QUESTIONS[_q_index(id)][2]])
+			continue
 		var b := _best_for(id, r)
 		if b == "" or str(mission.get(id)) == b or _enough(id, r, str(mission.get(id))):
 			continue
@@ -361,7 +392,7 @@ func _tell_new_problems(r: Dictionary, here: String) -> void:
 			var c: Dictionary = now[t]
 			var at := _q_index(str(c.get("at", "")))
 			if not last_problems.has(t) and at >= 0 and at < q and c.at != here:
-				_later(tr("%s · fix it in %s (click it on the board)") % [t, tr(STAGES[QUESTIONS[at][2]])], Kit.C_BAD if c.level == "fatal" else Kit.C_WARN)
+				_later(Kit.by_hand(tr("%s · fix it in %s (click it on the board)"), tr("%s · fix it in %s (tap it on the board)")) % [t, tr(STAGES[QUESTIONS[at][2]])], Kit.C_BAD if c.level == "fatal" else Kit.C_WARN)
 				break
 	last_problems = now
 
@@ -627,6 +658,8 @@ func _fill_question(id: String, r: Dictionary) -> void:
 			var best := _best_for("propulsion", r)
 			for p in GameData.PROPULSION:
 				var PR: Dictionary = GameData.PROPULSION[p]
+				if PR.electric and mission.orbit == "lunar" and mission.propulsion != p:
+					continue   # braking into lunar orbit takes minutes of strong thrust; ions push for months (#7)
 				var f: Array = _fit(PR.dv >= r.dv_need, p == best, tr("Too little"), _keeps_mass("propulsion", p))
 				left_box.add_child(_tile("none" if PR.dv <= 0.0 else "thruster", PR.name, [tr("+%s mass") % Kit.pct(PR.mass_pct), "%d m/s" % int(PR.dv)], mission.propulsion == p, func(): mission.propulsion = p; on_change(true),
 					PR.desc + "\n" + tr("Can change its speed by %d m/s · fuel ≈ %s of the mass") % [int(PR.dv), Kit.pct(PR.mass_pct)], f[0], f[1]))

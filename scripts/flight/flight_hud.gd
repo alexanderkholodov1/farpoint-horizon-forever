@@ -176,7 +176,7 @@ func build(heading: String, action_label: String, keys_text: String, four_way :=
 	keys_lbl = Kit.lbl(keys_text, Kit.T_CAPS, Kit.C_DIM, Kit.FONT_R, true)
 	keys_lbl.modulate.a = 0.75
 	keys_lbl.custom_minimum_size.x = 132
-	keys_lbl.visible = not Kit.compact   # keyboard keys mean nothing to fingers
+	keys_lbl.visible = not Kit.compact and not Kit.touch()   # keyboard keys mean nothing to fingers
 	keys_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	av.add_child(keys_lbl)
 	# sound and skip, top right
@@ -191,6 +191,8 @@ func build(heading: String, action_label: String, keys_text: String, four_way :=
 	skip.custom_minimum_size.y = Kit.BTN_H
 	tr_box.add_child(skip)
 	_top_right = tr_box
+	if Kit.compact or Kit.touch():
+		tr_box.add_child(Kit.pause_btn())
 	# the message, straight on the scene, and the hint in its own panel
 	big = Kit.lbl("", Kit.T_SHOUT, Kit.C_ON_DARK, Kit.FONT_T)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -225,7 +227,7 @@ func build(heading: String, action_label: String, keys_text: String, four_way :=
 		hint_lbl.add_theme_font_size_override("font_size", Kit.T_BODY)
 		hint_lbl.max_lines_visible = 4   # a long hint is cut on a phone rather than covering the scene
 	else:
-		Kit.place(hint_panel, 0.5, 1, 0.5, 1, -400, -128, 330, -Kit.MARGIN)   # clear of the mini-map on narrower screens (#76)
+		Kit.place(hint_panel, 0.5, 1, 0.5, 1, -400, -128, 314, -Kit.MARGIN)   # clear of the mini-map on narrower screens (#76)
 		hint_panel.offset_top = -Kit.MARGIN
 		hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN   # a long hint grows up, never past the bottom edge
 	add_child(hint_panel)
@@ -401,7 +403,11 @@ func add_readout(name_: String, label: String) -> void:
 func value(name_: String, text: String, col := Color.WHITE) -> void:
 	var l: Label = _values[name_]
 	l.text = text
-	l.add_theme_color_override("font_color", Kit.C_TEXT if col == Color.WHITE else Kit.ink(col))
+	# only when it changes: setting a theme colour lays the text out again, and this runs every frame
+	var ink: Color = Kit.C_TEXT if col == Color.WHITE else Kit.ink(col)
+	if l.get_meta("ink", Color.TRANSPARENT) != ink:
+		l.set_meta("ink", ink)
+		l.add_theme_color_override("font_color", ink)
 
 
 ## Adds a gauge; set it with gauge(name, 0..1, text).
