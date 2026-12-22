@@ -104,7 +104,7 @@ static func mat(c: Color, rough := 0.7, metal := 0.0, emit := 0.0) -> StandardMa
 		m.emission_enabled = true
 		m.emission = c
 		m.emission_energy_multiplier = emit
-	return m
+	return Space.one_shader(m)
 
 
 static func box(parent: Node3D, size: Vector3, pos: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:

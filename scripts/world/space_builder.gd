@@ -28,6 +28,17 @@ const RocketDesign := preload("res://scripts/craft/rocket_design.gd")
 const FONT := preload("res://assets/fonts/Inter-SemiBold.otf")
 
 
+## Makes a material share the one shader of the sets and the crew. Godot writes a new shader for each feature a material
+## switches on, and a browser on Windows takes up to a second to compile each (issue #21), so all of them switch on the
+## same ones: a glow (black where there is none) and the mesh's own colours (white where it has none). Same picture.
+static func one_shader(m: StandardMaterial3D) -> StandardMaterial3D:
+	if not m.emission_enabled:
+		m.emission_enabled = true
+		m.emission = Color.BLACK
+	m.vertex_color_use_as_albedo = true
+	return m
+
+
 static func make_space_sky() -> Sky:
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
