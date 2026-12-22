@@ -159,7 +159,11 @@ func _h(s: Array, time: float) -> float:
 
 ## Moves the craft `dt` seconds. thrust: 0..1 of the engine's full thrust; dir: 1 along the motion (relative to the Earth, or to the
 ## Moon when moon_frame), -1 against it.
+## Never asks for an endless flight: NaN or infinity (a state no physics gives) moves nothing.
 func advance(dt: float, thrust := 0.0, dir := 1.0, moon_frame := false) -> void:
+	if not is_finite(dt) or not is_finite(x + y + vx + vy):
+		push_error("Transfer.advance: not a flight that can be computed")
+		return
 	var left := dt
 	while left > 1e-6:
 		var s := [x, y, vx, vy]

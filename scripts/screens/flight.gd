@@ -50,6 +50,7 @@ var r_park := 6.55e6
 var t_launch := 0.0
 var u := 6.371e5                     ## metres per map unit
 var dv_plan := DV_DEFAULT
+var replans := 0             ## Laps in a row on which no departure met the Moon.
 var shift_deg := 0.0
 var job := {}
 var plan := {}
@@ -545,8 +546,16 @@ func _plan_phase(delta: float) -> void:
 			job = {}
 			hud.message("", "", Color.WHITE, 0.01)
 			if plan.is_empty():
-				hud.hint(tr("No departure on this lap meets the Moon with this burn; try another size."))
+				# never a dead end: the usual burn, then a slightly bigger one each time, until a lap meets the Moon
+				replans += 1
+				dv_plan = DV_DEFAULT if replans == 1 else clampf(DV_DEFAULT + 15.0 * (replans - 1), DV_MIN, DV_MAX)
+				hud.hint(tr("No departure on this lap meets the Moon with that burn. Mission control is trying another size."))
+				if replans > 12:
+					_missed(tr("Your path does not reach the Moon."))
+				else:
+					_replan()
 			else:
+				replans = 0
 				_show_plan()
 				plan_shown_ms = Time.get_ticks_msec()
 				hud.message(tr("YOUR PLAN"), tr("Burn at the green mark, on the far side of the Earth from where the Moon will be."), Kit.C_OK, 4.0)
