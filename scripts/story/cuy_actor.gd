@@ -103,8 +103,6 @@ var _face_z := 0.2
 func _ready() -> void:
 	var path := "res://assets/models/crew/crew_%s_rig.glb" % id
 	if not ResourceLoader.exists(path):
-		path = "res://assets/models/crew/crew_%s_meshy.glb" % id
-	if not ResourceLoader.exists(path):
 		return
 	model = load(path).instantiate()
 	paint(model)
