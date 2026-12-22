@@ -545,7 +545,7 @@ func _plan_phase(delta: float) -> void:
 		hud.cap_warp(1.0, tr("your plan first"))
 	var dt: float = delta * hud.warp
 	if not job.is_empty():
-		if m.plan_work(job, 8.0):
+		if m.plan_work(job, 4.0):   # with the drawing it fits in one refresh of the screen: more would halve the frames
 			plan = job.result
 			job = {}
 			hud.message("", "", Color.WHITE, 0.01)
