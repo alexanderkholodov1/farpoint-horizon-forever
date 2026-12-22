@@ -39,13 +39,31 @@ vec3 craters(vec2 p, float cell, float seed) {
 	return h;
 }
 
+// The fbm() of noise.gdshaderinc on a plane (its z at 0), with its slope: x the height, y and z the slope.
+vec3 rough(vec2 p, float scale) {
+	vec3 v = vec3(0.0);
+	float a = 0.5;
+	for (int k = 0; k < 5; k++) {
+		vec2 q = p * scale;
+		vec2 i = floor(q);
+		vec2 f = q - i;
+		vec2 u = f * f * (3.0 - 2.0 * f);
+		vec2 du = 6.0 * f * (1.0 - f) * scale;
+		float n00 = hash13(vec3(i, 0.0));
+		float n10 = hash13(vec3(i + vec2(1.0, 0.0), 0.0));
+		float n01 = hash13(vec3(i + vec2(0.0, 1.0), 0.0));
+		float both = n00 - n10 - n01 + hash13(vec3(i + 1.0, 0.0));
+		v += a * vec3(n00 + (n10 - n00) * u.x + (n01 - n00) * u.y + both * u.x * u.y, du * (vec2(n10, n01) - n00 + both * u.yx));
+		scale *= 2.03;
+		a *= 0.5;
+	}
+	return v;
+}
+
 // The height of the detail (x) and its slope (y, z).
 vec3 relief(vec2 p) {
 	// shallow: at the pole the Sun grazes the ground, so a little relief already throws long shade
-	float e = 0.3;
-	float f0 = fbm(vec3(p * 0.6, 0.0));
-	vec2 df = vec2(fbm(vec3((p + vec2(e, 0.0)) * 0.6, 0.0)), fbm(vec3((p + vec2(0.0, e)) * 0.6, 0.0))) - f0;
-	return craters(p, 70.0, 1.0) * 0.4 + craters(p, 19.0, 5.0) * 0.35 + craters(p, 6.0, 9.0) * 0.3 + vec3(f0 - 0.5, df / e) * 0.025;
+	return craters(p, 70.0, 1.0) * 0.4 + craters(p, 19.0, 5.0) * 0.35 + craters(p, 6.0, 9.0) * 0.3 + (rough(p, 0.6) - vec3(0.5, 0.0, 0.0)) * 0.025;
 }
 
 void fragment() {
