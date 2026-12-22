@@ -53,6 +53,6 @@ for f in ("index.png", *(p.name for p in WEB.glob("*.import"))):     # Godot's o
     (WEB / f).unlink(missing_ok=True)
 
 heavy = sum(p[1] for f in files.values() for p in f["pieces"])
-light = sum(len(gzip.compress(p.read_bytes(), 9)) for p in WEB.iterdir() if p.is_file())
+light = sum(len(gzip.compress(p.read_bytes(), 9)) for p in WEB.iterdir() if p.is_file() and p.name != "share.jpg")     # only social networks fetch that one
 print(f"First visit: {light / 1e3:.0f} KB from the page's host, {heavy / 1e6:.1f} MB from the data hosts "
       f"(engine {sum(p[1] for p in files['index.wasm']['pieces']) / 1e6:.1f}, game {sum(p[1] for p in files['index.pck']['pieces']) / 1e6:.1f})")
