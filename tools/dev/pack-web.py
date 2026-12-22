@@ -47,7 +47,7 @@ page, n = re.subn(r"/\*FP_FILES\*/null/\*FP_FILES\*/", lambda _: value, page)
 if n != 1:
     sys.exit("pack-web: web/shell.html has no place for the list of files")
 (WEB / "index.html").write_text(page, encoding="utf-8", newline="\n")
-for f in ("delivery.js", "brand.woff2"):
+for f in ("delivery.js", "brand.woff2", "share.jpg"):
     shutil.copyfile(ROOT / "web" / f, WEB / f)
 for f in ("index.png", *(p.name for p in WEB.glob("*.import"))):     # Godot's own splash and leftovers: the page has its own
     (WEB / f).unlink(missing_ok=True)
