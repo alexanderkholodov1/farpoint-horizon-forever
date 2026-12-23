@@ -50,6 +50,8 @@ func _init() -> void:
 		language = str(cfg.get_value("game", "language", "en"))
 	elif OS.has_feature("web"):
 		language = OS.get_locale_language()   # the first visit speaks the browser's language, as the loading page does
+	if OS.get_environment("GAME_LANG") != "":   # a test plays in the language it asks for
+		language = OS.get_environment("GAME_LANG")
 	if not LANGUAGES.has(language):
 		language = "en"
 	TranslationServer.set_locale(language)

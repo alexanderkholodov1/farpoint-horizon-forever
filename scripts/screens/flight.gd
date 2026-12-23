@@ -419,6 +419,7 @@ func _build_plan_panel() -> void:
 		hud.right_panel = plan_panel
 	else:
 		Kit.place(plan_panel, 1, 0, 1, 0, -380, 90, -Kit.MARGIN, 90)
+	plan_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # a longer language grows it into the screen, not out of it
 	hud.add_child(plan_panel)
 	var v := Kit.vbox(Kit.GAP)
 	plan_panel.add_child(v)
@@ -935,7 +936,7 @@ func _descent_leg() -> Array:
 	var r := 1737.4                 # km, and the Moon's pull below in km3/s2 [S-nssdc-planets]
 	var a: float = r + float(GameState.flight.get("capture", {}).get("low_km", 100.0)) / 2.0
 	var land: Dictionary = FlightData.scenario_flight(mission.scenario).get("landing", {})
-	return [tr("Down from lunar orbit"), tr("Your lander falls for half a lap of the Moon, about %d minutes. You take over %d m above the ground.") % [
+	return [tr("Down from lunar orbit"), tr("Your lander falls for half a lap of the Moon, about %d minutes. You take over about %d m above the ground.") % [
 		roundi(PI * sqrt(pow(a, 3.0) / 4902.8) / 60.0), roundi(float(land.get("start_offset_m", [0.0, 430.0, 0.0])[1]))]]
 
 

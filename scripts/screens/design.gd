@@ -728,6 +728,7 @@ func _fill_review(r: Dictionary) -> void:
 		left_box.add_child(Kit.lbl("✓ " + tr("All systems go"), Kit.T_VALUE, Kit.C_OK, Kit.FONT_T))
 	elif fine > 0:
 		left_box.add_child(Kit.lbl("✓ " + tr("%d other things are fine") % fine, Kit.T_SMALL + 1, Kit.C_OK, Kit.FONT_B))
+	_fill_signoff(r)
 	# how long it works, and what protects it
 	left_box.add_child(Kit.spacer(2))
 	left_box.add_child(Kit.caps(tr("Years of work · at least %d") % S.min_years))
@@ -743,33 +744,37 @@ func _fill_review(r: Dictionary) -> void:
 	left_box.add_child(_tile("shield", tr("Radiation shielding"), [tr("+5 % cost"), tr("+4 % mass")], mission.shielding, func(): mission.shielding = not mission.shielding; on_change(),
 		tr("Plates that shield the electronics from particles from the Sun and the radiation belts. Key far from Earth.")))
 	_say("", tr("More years means more science, and more cost (%s per year) and fuel.") % Kit.money(O.ops * GameData.BUSES[mission.bus].ops_mult))
-	# the crew's sign-off, when friends hold stations
-	var room = GameState.room
-	if GameState.team_mode:
-		left_box.add_child(Kit.caps(tr("Crew sign-off")))
-		for role in GameData.ROLE_ORDER:
-			var R: Dictionary = GameData.ROLES[role]
-			var ok: bool = r.goals[role]
-			var pc := Kit.tile(R.color, 10.0, 8.0)
-			var h := Kit.hbox(8)
-			pc.add_child(h)
-			var v := Kit.vbox(1)
-			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			h.add_child(v)
-			v.add_child(Kit.lbl(room.holder_name(role) + " · " + R.name, Kit.T_SMALL + 1, R.color, Kit.FONT_B, true))
-			v.add_child(Kit.lbl(("✓ " if ok else "✗ ") + R.goal, Kit.T_SMALL, Kit.C_OK if ok else Kit.C_WARN, Kit.FONT_R, true))
-			var approved: bool = GameState.approvals.get(role, false)
-			var b := Kit.btn(tr("Approved ✓") if approved else (tr("Approve") if ok else tr("Approve anyway")), func():
-				room.sign(role, not GameState.approvals.get(role, false))
-				_show(q), Kit.T_SMALL)
-			b.disabled = not room.can_edit(role) or room.is_bot(role)
-			if approved:
-				Kit.accent_btn(b, Kit.C_OK)
-			h.add_child(b)
-			left_box.add_child(pc)
-		if not r.fatal and not GameState.crew_ready():
-			left_box.add_child(Kit.lbl(tr("The whole crew still has to sign off."), Kit.T_SMALL + 1, Kit.C_WARN, Kit.FONT_B, true))
 
+
+## The crew's sign-off, when friends hold stations: right under the checks, because the launch waits for it and on a phone
+## what is further down is not seen.
+func _fill_signoff(r: Dictionary) -> void:
+	if not GameState.team_mode:
+		return
+	var room = GameState.room
+	if not r.fatal and not GameState.crew_ready():
+		left_box.add_child(Kit.lbl(tr("The whole crew still has to sign off."), Kit.T_SMALL + 1, Kit.C_WARN, Kit.FONT_B, true))
+	left_box.add_child(Kit.caps(tr("Crew sign-off")))
+	for role in GameData.ROLE_ORDER:
+		var R: Dictionary = GameData.ROLES[role]
+		var ok: bool = r.goals[role]
+		var pc := Kit.tile(R.color, 10.0, 8.0)
+		var h := Kit.hbox(8)
+		pc.add_child(h)
+		var v := Kit.vbox(1)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(v)
+		v.add_child(Kit.lbl(room.holder_name(role) + " · " + R.name, Kit.T_SMALL + 1, R.color, Kit.FONT_B, true))
+		v.add_child(Kit.lbl(("✓ " if ok else "✗ ") + R.goal, Kit.T_SMALL, Kit.C_OK if ok else Kit.C_WARN, Kit.FONT_R, true))
+		var approved: bool = GameState.approvals.get(role, false)
+		var b := Kit.btn(tr("Approved ✓") if approved else (tr("Approve") if ok else tr("Approve anyway")), func():
+			room.sign(role, not GameState.approvals.get(role, false))
+			_show(q), Kit.T_SMALL)
+		b.disabled = not room.can_edit(role) or room.is_bot(role)
+		if approved:
+			Kit.accent_btn(b, Kit.C_OK)
+		h.add_child(b)
+		left_box.add_child(pc)
 
 # ===================================================================================== YOUR RESOURCES
 ## Bottom right: what the player has and how much of it the craft already uses, as bars that fill up (the board
