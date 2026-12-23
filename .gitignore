@@ -25,3 +25,5 @@ __pycache__/
 *.pyc
 # Firebase CLI deploy cache
 .firebase/
+# Cloudflare CLI working files
+.wrangler/

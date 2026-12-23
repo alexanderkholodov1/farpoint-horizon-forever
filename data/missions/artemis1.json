@@ -37,6 +37,13 @@
   "need": 55,
   "stars": [55, 75, 90]
  },
+ "touch": {
+  "maxq": "Max Q: the air pushes hardest. Keep the throttle in the green band.",
+  "corridor": "Mach 32! Keep the capsule's angle in the corridor with ▲ and ▼.",
+  "ignite": "IGNITION on the zero: light the four engines and the two boosters.",
+  "burn": "The powered flyby: hold BURN, let go in the gold band.",
+  "earth": "The Earth comes out beside the Moon: PHOTO when it is in the frame!"
+ },
  "texts": {
   "ignite": "SPACE on the zero: light the four engines and the two boosters.",
   "maxq": "Max Q: the air pushes hardest. Hold the throttle in the green band (W up, S down).",

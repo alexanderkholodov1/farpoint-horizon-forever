@@ -31,13 +31,25 @@ func exit() -> void:
 
 func _frame(w: float, h: float, title: String, intro: String) -> VBoxContainer:
 	clear()
-	var p := Kit.panel_box(26)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -w / 2, -h / 2, w / 2, h / 2)
-	add_child(p)
+	var p := Kit.panel_box(14 if Kit.compact else 26)
 	var v := Kit.vbox(10)
-	p.add_child(v)
-	v.add_child(Kit.lbl(title, 30, Kit.C_TEXT, Kit.FONT_T))
-	if intro != "":
+	add_child(p)
+	if Kit.compact:   # a phone: the whole height, the title always in view and the rest scrolls under it
+		Kit.place(p, 0.5, 0, 0.5, 1, -w / 2, Kit.MARGIN, w / 2, -Kit.MARGIN)
+		var all := Kit.vbox(8)
+		p.add_child(all)
+		all.add_child(Kit.lbl(title, 24, Kit.C_TEXT, Kit.FONT_T))
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		all.add_child(sc)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(v)
+	else:
+		Kit.place(p, 0.5, 0.5, 0.5, 0.5, -w / 2, -h / 2, w / 2, h / 2)
+		p.add_child(v)
+		v.add_child(Kit.lbl(title, 30, Kit.C_TEXT, Kit.FONT_T))
+	if intro != "" and not (Kit.compact and _in_room):   # in the room, the stations matter more than the welcome
 		v.add_child(Kit.lbl(intro, 15, Kit.C_DIM, Kit.FONT_R, true))
 	return v
 

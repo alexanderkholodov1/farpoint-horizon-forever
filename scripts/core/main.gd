@@ -25,6 +25,7 @@ const PAUSABLE := ["design", "builder", "launch", "flight", "landing", "operatio
 
 
 func _ready() -> void:
+	add_to_group("main")
 	randomize()
 	SCREENS = Found.screens()
 	GameState.trace("inicio")
@@ -64,7 +65,7 @@ const MIN_SCALE := 0.8
 ## The phone adaptation (bigger text, compact layouts, the turn card) is off by the team's decision of 2026-11-15: on a
 ## phone the game is drawn as on a laptop, only smaller, so nothing covers anything. The compact layouts stay in the
 ## code, off; true turns them on again.
-const PHONE_ADAPT := false
+const PHONE_ADAPT := true
 
 ## The interface grows on small screens so its text stays readable (a phone in landscape is about 390 CSS pixels tall:
 ## the 1600 x 900 layout shrunk to it makes 13 px text about 6 px), and a phone held upright is asked to turn: the
@@ -126,7 +127,7 @@ func _make_turn_card() -> Control:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(v)
-	for t in [["⟲", 120, Kit.C_GOLD], [tr("Turn your device sideways"), Kit.T_STAT + 10, Kit.C_ON_DARK], [tr("Farpoint HORIZON is made for a wide screen."), Kit.T_LEAD + 6, Color(Kit.C_ON_DARK, 0.75)]]:
+	for t in [["↺", 120, Kit.C_GOLD], [tr("Turn your device sideways"), Kit.T_STAT + 10, Kit.C_ON_DARK], [tr("Farpoint HORIZON is made for a wide screen."), Kit.T_LEAD + 6, Color(Kit.C_ON_DARK, 0.75)]]:
 		var l := Kit.lbl(t[0], t[1], t[2], Kit.FONT_T, true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
@@ -157,11 +158,33 @@ func go(id: String, args := {}) -> void:
 	screen = _make(SCREENS[id], root_ui)
 	GameState.phase = id
 	screen.enter(args)
+	_cover_opening()
+
+
+var _openings := 0
+## A heavy screen's first frame can take seconds in a browser: it compiles shaders, and nothing of the game moves
+## meanwhile. The page shows its own sign (web/shell.html, FPWait), which the browser keeps moving by itself. It has to be
+## painted before that frame, so the game skips drawing for two; a screen that opens at once never shows it.
+func _cover_opening() -> void:
+	if not OS.has_feature("web"):
+		return
+	_openings += 1
+	var mine := _openings
+	JavaScriptBridge.eval("window.FPWait && FPWait.show(%s)" % JSON.stringify(tr("Setting the scene")), true)
+	RenderingServer.render_loop_enabled = false
+	for i in 2:
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await get_tree().process_frame
+	if mine == _openings:
+		JavaScriptBridge.eval("window.FPWait && FPWait.hide()", true)
 
 
 ## Fades to black in out_time, goes to screen `id`, and fades back in in_time.
-## The brand's horizon arc sweeps across the dark as the screen changes.
-func go_faded(id: String, out_time: float, in_time: float, args := {}) -> void:
+## The brand's horizon arc sweeps across the dark as the screen changes. `leg` [title, text] tells, on the dark, a part of
+## the trip that is not flown on screen, so time never passes in silence (issue #7).
+func go_faded(id: String, out_time: float, in_time: float, args := {}, leg := []) -> void:
 	preload("res://scripts/ui/ui_sound.gd").play("whoosh", 0.1)
 	var arc := preload("res://scripts/ui/horizon.gd").new()
 	arc.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -177,11 +200,35 @@ func go_faded(id: String, out_time: float, in_time: float, args := {}) -> void:
 	tw.tween_property(arc, "modulate:a", 1.0, out_time)
 	tw.tween_property(arc, "progress", 1.0, out_time + in_time * 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await fade(1.0, out_time).finished
+	if not leg.is_empty():
+		await _tell_leg(leg)
 	go(id, args)
 	fade(0.0, in_time)
 	var tw2 := arc.create_tween()
 	tw2.tween_property(arc, "modulate:a", 0.0, in_time)
 	tw2.tween_callback(arc.queue_free)
+
+
+const LEG_S := 4.5   ## Seconds a leg stays on the dark: enough to read its two lines.
+func _tell_leg(leg: Array) -> void:
+	var v := Kit.vbox(10)
+	v.theme = root_ui.theme
+	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	v.offset_left = -440
+	v.offset_right = 440
+	v.offset_top = 60
+	v.modulate.a = 0.0
+	fade_rect.add_child(v)
+	for t in [[leg[0], Kit.T_STAT, Kit.FONT_T, 1.0], [leg[1], Kit.T_LEAD, Kit.FONT_R, 0.8]]:
+		var l := Kit.lbl(t[0], t[1], Color(Kit.C_ON_DARK, t[3]), t[2], true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var tw := v.create_tween()
+	tw.tween_property(v, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(LEG_S)
+	tw.tween_property(v, "modulate:a", 0.0, 0.4)
+	await tw.finished
+	v.queue_free()
 
 
 ## Opens overlay `id` (a key of OVERLAYS) on top of the current screen.

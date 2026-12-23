@@ -75,6 +75,8 @@ var speed_lbl: Label
 var who_chip: PanelContainer
 var radio: Label
 var hint: Label
+var head: Control              ## The chapter's title, top left.
+var clock_card: Control        ## The panel with the clock, top middle.
 var hint_panel: PanelContainer
 var big: Label
 var big_sub: Label
@@ -104,7 +106,7 @@ func enter(args: Dictionary) -> void:
 	then_scenes = args.get("then", [])
 	back = args.get("back", "menu")
 	I = Impact.new()
-	T = I.D.texts
+	T = Kit.texts_by_hand(I.D)
 	saved = Sets.save_world(world)
 	world.cam_free = false
 	_build_world()
@@ -357,7 +359,7 @@ void fragment() {
 	tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tags)
-	var head := Kit.vbox(2)
+	head = Kit.vbox(2)
 	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 560, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 4 · LCROSS · October 9, 2009"))
@@ -367,6 +369,7 @@ void fragment() {
 	head.add_child(head_title)
 	# the clock, top middle
 	var cp := Kit.panel_box(Kit.PAD)
+	clock_card = cp
 	Kit.place(cp, 0.5, 0, 0.5, 0, -190, Kit.MARGIN, 190, Kit.MARGIN + 130)
 	add_child(cp)
 	var cv := Kit.vbox(0)
@@ -433,7 +436,7 @@ void fragment() {
 	add_child(arm_panel)
 	var av := Kit.vbox(6)
 	arm_panel.add_child(av)
-	var at := Kit.caps(tr("Turn on the instruments: press the number when it lights up"))
+	var at := Kit.caps(Kit.by_hand(tr("Turn on the instruments: press the number when it lights up"), tr("Turn on the instruments: tap each one when it lights up")))
 	at.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	av.add_child(at)
 	var ah := Kit.hbox(8)
@@ -569,16 +572,16 @@ func _show_brief() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	brief.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -320, 440, 320)
+	Kit.center_card(p, 880)
 	brief.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
 	v.add_child(Kit.caps(tr("How to play")))
 	v.add_child(Kit.lbl(tr("Two crashes, on purpose"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
-	for row in [["1", tr("Aim the Centaur at Cabeus's dark floor"), tr("WASD or the arrows: small burns. Ice hides in the shadow.")],
-			["2", tr("Turn on the instruments"), tr("Keys 1 to 6, each when it lights up, before the impact.")],
-			["3", tr("Catch the flash"), tr("SPACE at the peak of the impact's light.")],
-			["4", tr("Catch the ice in the plume"), tr("Chase the blue glints with the crosshair (mouse or WASD), SPACE. Grey ones are dust: leave them.")],
+	for row in [["1", tr("Aim the Centaur at Cabeus's dark floor"), Kit.by_hand(tr("WASD or the arrows: small burns. Ice hides in the shadow."), tr("Small burns with the arrows. Ice hides in the shadow."))],
+			["2", tr("Turn on the instruments"), Kit.by_hand(tr("Keys 1 to 6, each when it lights up, before the impact."), tr("Six of them, each when it lights up, before the impact."))],
+			["3", tr("Catch the flash"), Kit.by_hand(tr("SPACE at the peak of the impact's light."), tr("Tap PEAK! at the brightest moment of the impact."))],
+			["4", tr("Catch the ice in the plume"), Kit.by_hand(tr("Chase the blue glints with the crosshair (mouse or WASD), SPACE. Grey ones are dust: leave them."), tr("Move the crosshair onto the blue glints and CATCH them. Grey ones are dust: leave them."))],
 			["5", tr("Dive onto the crater"), tr("Steer our craft onto the Centaur's fresh crater, 20 m wide.")]]:
 		var h := Kit.hbox(Kit.PAD)
 		v.add_child(h)
@@ -889,7 +892,7 @@ func _four(delta: float, dt_sim: float) -> void:
 	(spectrum as Spectrum).water = I.flash(t) * (1.0 if near else 0.25)
 	(spectrum as Spectrum).t = _t
 	if ng[0] != null and ng[0].ice:
-		now_lbl.text = tr("ICE! SPACE!") if near else tr("Ice glint! Chase it!")
+		now_lbl.text = Kit.by_hand(tr("ICE! SPACE!"), tr("ICE! CATCH!")) if near else tr("Ice glint! Chase it!")
 		now_lbl.add_theme_color_override("font_color", Kit.C_GOLD if near else Kit.C_ACCENT)
 	elif ng[0] != null and near:
 		now_lbl.text = tr("Dust: let it go")
@@ -1041,7 +1044,7 @@ func _show_result() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -270, 440, 270)
+	Kit.center_card(p, 880)
 	add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -1306,7 +1309,8 @@ class MapView extends Control:
 		var r: float = I.cabeus_r / I.km_px * k
 		draw_arc(c, r, 0, TAU, 64, Kit.C_ACCENT, 2.0)
 		draw_string(Kit.FONT_B, c + Vector2(-r, -r - 8), TranslationServer.translate("Cabeus  ·  100 km"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_ACCENT)
-		draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
+		if not Kit.compact:   # the small map has room for the two names that matter
+			draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
 		draw_circle(o + Vector2(s, s) * 0.5, 3.0, Kit.C_DIM)
 		var p: Vector2 = o + I.km_to_px(I.point) * k
 		var col: Color = Kit.C_OK if I.verdict() == "in" else Kit.C_BAD
@@ -1446,23 +1450,31 @@ func _phone_layout() -> void:
 		return
 	if not stage_rows.is_empty():
 		(stage_rows[0] as Control).get_parent().get_parent().visible = false
-	var radio_card: Control = radio.get_parent().get_parent()
-	Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 330, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 50)
-	radio.custom_minimum_size.x = 300
-	radio.add_theme_font_size_override("font_size", Kit.T_BODY)
+	Kit.phone_top(head, clock_card, radio.get_parent().get_parent(), radio)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -250, -30, 250, 30)
+	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
+	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
 	hint.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(now_panel, 0.5, 1, 0.5, 1, -10, -210, 10, -160)
 	now_lbl.add_theme_font_size_override("font_size", Kit.T_ACTION + 2)
 	# the map of the south pole, smaller, clear of the radio and the buttons
 	# while aiming the map takes the top middle; the clock steps aside (it shows only the separation's time then)
-	Kit.place(map_panel, 0.5, 0, 0.5, 0, -160, 8, 160, 330)
-	map_view.custom_minimum_size = Vector2(176, 176)
+	Kit.place(map_panel, 0, 0, 0, 0, Kit.MARGIN, 58, Kit.MARGIN + 290, 58)
+	map_view.custom_minimum_size = Vector2(150, 150)
+	map_panel.visibility_changed.connect(func():   # beside the map while it is there
+		if map_panel.visible:
+			Kit.place(hint_panel, 0, 1, 1, 1, 310, -150, -Kit.MARGIN, -96)
+		else:
+			Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96))
+	if map_panel.visible:
+		map_panel.visibility_changed.emit()
 	aim_info.add_theme_font_size_override("font_size", Kit.T_SMALL)
 	for c in map_view.get_parent().get_children():
 		if c is Label:
 			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			(c as Label).custom_minimum_size.x = 290
+			(c as Label).custom_minimum_size.x = 260
 			(c as Label).add_theme_font_size_override("font_size", Kit.T_SMALL - 1)
 	Kit.place(side_panel, 1, 1, 1, 1, -Kit.MARGIN - 300, -Kit.MARGIN - 230, -Kit.MARGIN, -Kit.MARGIN - 96)
 	spectrum.custom_minimum_size = Vector2(280, 60)

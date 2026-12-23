@@ -39,7 +39,7 @@ func _resume() -> void:
 func _to_menu() -> void:
 	if not sure:   # it ends the mission: ask once more, on the same button
 		sure = true
-		menu_btn.text = tr("Leave the mission? Click again")
+		menu_btn.text = Kit.by_hand(tr("Leave the mission? Click again"), tr("Leave the mission? Tap again"))
 		Kit.accent_btn(menu_btn, Kit.C_BAD)
 		return
 	get_tree().paused = false

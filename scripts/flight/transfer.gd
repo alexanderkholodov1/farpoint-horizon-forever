@@ -105,6 +105,48 @@ func moon(time: float) -> Array:
 	return [mx, my]
 
 
+# The day of the ephemeris in hand, as the cubic each coordinate follows in it (the Hermite of moon(), its powers
+# gathered): position = ((c3 u + c2) u + c1) u + c0, u from 0 to 1 over the day.
+var _day := -1
+var _day0 := 0.0
+var _mx0 := 0.0
+var _mx1 := 0.0
+var _mx2 := 0.0
+var _mx3 := 0.0
+var _my0 := 0.0
+var _my1 := 0.0
+var _my2 := 0.0
+var _my3 := 0.0
+
+
+func _day_at(time: float) -> void:
+	if _day >= 0 and time >= _day0 and time < _day0 + DAY:
+		return
+	var i := clampi(int(floor(time / DAY)), 0, rows.size() - 2)
+	if i == _day:
+		return
+	_day = i
+	_day0 = i * DAY
+	var a0: Dictionary = rows[i]
+	var a1: Dictionary = rows[i + 1]
+	var p0 := float(a0.x_km) * 1000.0
+	var p1 := float(a1.x_km) * 1000.0
+	var v0 := float(a0.vx_km_s) * 1000.0 * DAY
+	var v1 := float(a1.vx_km_s) * 1000.0 * DAY
+	_mx0 = p0
+	_mx1 = v0
+	_mx2 = 3.0 * (p1 - p0) - 2.0 * v0 - v1
+	_mx3 = 2.0 * (p0 - p1) + v0 + v1
+	p0 = float(a0.y_km) * 1000.0
+	p1 = float(a1.y_km) * 1000.0
+	v0 = float(a0.vy_km_s) * 1000.0 * DAY
+	v1 = float(a1.vy_km_s) * 1000.0 * DAY
+	_my0 = p0
+	_my1 = v0
+	_my2 = 3.0 * (p1 - p0) - 2.0 * v0 - v1
+	_my3 = 2.0 * (p0 - p1) + v0 + v1
+
+
 ## The Moon's velocity at `time`, m/s: [vx, vy].
 func moon_vel(time: float) -> Array:
 	var a := moon(time - 30.0)
@@ -159,7 +201,11 @@ func _h(s: Array, time: float) -> float:
 
 ## Moves the craft `dt` seconds. thrust: 0..1 of the engine's full thrust; dir: 1 along the motion (relative to the Earth, or to the
 ## Moon when moon_frame), -1 against it.
+## Never asks for an endless flight: NaN or infinity (a state no physics gives) moves nothing.
 func advance(dt: float, thrust := 0.0, dir := 1.0, moon_frame := false) -> void:
+	if not is_finite(dt) or not is_finite(x + y + vx + vy):
+		push_error("Transfer.advance: not a flight that can be computed")
+		return
 	var left := dt
 	while left > 1e-6:
 		var s := [x, y, vx, vy]
@@ -221,31 +267,104 @@ func predict(s: Array, time: float, horizon := 7.0 * DAY, keep := true, max_laps
 	var t0 := time
 	var impact := false
 	var swept := 0.0
-	var ang0 := atan2(s[1], s[0])
+	# The same Runge-Kutta steps as _rk4 and _h, written out on plain numbers: a plan takes about 150 predictions of
+	# hundreds of steps each, and with a list per operation each one held the browser for 80 ms (issue #21).
+	var px: float = s[0]
+	var py: float = s[1]
+	var vx0: float = s[2]
+	var vy0: float = s[3]
+	var ang0 := atan2(py, px)
+	_day_at(time)
+	var u := (time - _day0) / DAY
+	var mx := ((_mx3 * u + _mx2) * u + _mx1) * u + _mx0      # the Moon at the start, the middle and the end of the step
+	var my := ((_my3 * u + _my2) * u + _my1) * u + _my0
+	var m2 := mx * mx + my * my
+	var pull := mu_m / (m2 * sqrt(m2))                       # its pull on the Earth, over its position
 	while time - t0 < horizon:
-		var h := _h(s, time)
-		s = _rk4(s, time, h)
+		var r2 := px * px + py * py
+		var dx := px - mx
+		var dy := py - my
+		var d2 := dx * dx + dy * dy
+		var h := clampf(0.02 * sqrt(minf(r2, d2)) / maxf(sqrt(vx0 * vx0 + vy0 * vy0), 1.0), 0.5, 900.0)
+		var h2 := h * 0.5
+		var e := -mu_e / (r2 * sqrt(r2))
+		var g := mu_m / (d2 * sqrt(d2))
+		var ax1 := e * px - g * dx - pull * mx
+		var ay1 := e * py - g * dy - pull * my
+		# the middle of the step, twice
+		_day_at(time + h2)
+		u = (time + h2 - _day0) / DAY
+		mx = ((_mx3 * u + _mx2) * u + _mx1) * u + _mx0
+		my = ((_my3 * u + _my2) * u + _my1) * u + _my0
+		m2 = mx * mx + my * my
+		pull = mu_m / (m2 * sqrt(m2))
+		var vx2 := vx0 + ax1 * h2
+		var vy2 := vy0 + ay1 * h2
+		var qx := px + vx0 * h2
+		var qy := py + vy0 * h2
+		r2 = qx * qx + qy * qy
+		dx = qx - mx
+		dy = qy - my
+		d2 = dx * dx + dy * dy
+		e = -mu_e / (r2 * sqrt(r2))
+		g = mu_m / (d2 * sqrt(d2))
+		var ax2 := e * qx - g * dx - pull * mx
+		var ay2 := e * qy - g * dy - pull * my
+		var vx3 := vx0 + ax2 * h2
+		var vy3 := vy0 + ay2 * h2
+		qx = px + vx2 * h2
+		qy = py + vy2 * h2
+		r2 = qx * qx + qy * qy
+		dx = qx - mx
+		dy = qy - my
+		d2 = dx * dx + dy * dy
+		e = -mu_e / (r2 * sqrt(r2))
+		g = mu_m / (d2 * sqrt(d2))
+		var ax3 := e * qx - g * dx - pull * mx
+		var ay3 := e * qy - g * dy - pull * my
+		# the end of the step
 		time += h
+		_day_at(time)
+		u = (time - _day0) / DAY
+		mx = ((_mx3 * u + _mx2) * u + _mx1) * u + _mx0
+		my = ((_my3 * u + _my2) * u + _my1) * u + _my0
+		m2 = mx * mx + my * my
+		pull = mu_m / (m2 * sqrt(m2))
+		var vx4 := vx0 + ax3 * h
+		var vy4 := vy0 + ay3 * h
+		qx = px + vx3 * h
+		qy = py + vy3 * h
+		r2 = qx * qx + qy * qy
+		dx = qx - mx
+		dy = qy - my
+		d2 = dx * dx + dy * dy
+		e = -mu_e / (r2 * sqrt(r2))
+		g = mu_m / (d2 * sqrt(d2))
+		var h6 := h / 6.0
+		px += h6 * (vx0 + 2.0 * vx2 + 2.0 * vx3 + vx4)
+		py += h6 * (vy0 + 2.0 * vy2 + 2.0 * vy3 + vy4)
+		vx0 += h6 * (ax1 + 2.0 * ax2 + 2.0 * ax3 + e * qx - g * dx - pull * mx)
+		vy0 += h6 * (ay1 + 2.0 * ay2 + 2.0 * ay3 + e * qy - g * dy - pull * my)
 		if keep:
-			pts.append(Vector2(s[0], s[1]))
+			pts.append(Vector2(px, py))
 			ts.append(time)
-		var ang := atan2(s[1], s[0])
+		var ang := atan2(py, px)
 		swept += absf(wrapf(ang - ang0, -PI, PI))
 		ang0 = ang
 		if max_laps > 0.0 and swept > TAU * max_laps:
 			break
-		var m := moon(time)
-		var d := sqrt((s[0] - m[0]) * (s[0] - m[0]) + (s[1] - m[1]) * (s[1] - m[1]))
+		var d := sqrt((px - mx) * (px - mx) + (py - my) * (py - my))
 		if d < best:
 			best = d
 			best_t = time
-			best_s = s
+			best_s = [px, py, vx0, vy0]
 		elif best < SOI and d > best * 1.3:
 			break        # past the Moon and leaving
 		if d < r_m:
 			impact = true
 			break
-		if s[0] * s[0] + s[1] * s[1] < r_e * r_e or s[0] * s[0] + s[1] * s[1] > 6.4e8 * 6.4e8:
+		r2 = px * px + py * py
+		if r2 < r_e * r_e or r2 > 6.4e8 * 6.4e8:
 			break
 	var m := moon(best_t)
 	var mv := moon_vel(best_t)

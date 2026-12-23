@@ -77,7 +77,7 @@ func setup(m: String, n: int, col: Color, title: String) -> void:
 			for i in n:
 				pieces.append({"pos": Vector2(70 + (i % 2) * 70, 70 + (i / 2) * 56 + rng.randf_range(-6, 6)), "vel": Vector2.ZERO, "slot": -1})
 				slots.append(Vector2(380 + (i % cols) * (300.0 / cols) + 40, 110 + (i / cols) * (150.0 / maxf(rows, 1))))
-			_help = TranslationServer.translate("Drag each piece into a slot. Let go away from a slot and it floats off. (Space places one)")
+			_help = Kit.by_hand(TranslationServer.translate("Drag each piece into a slot. Let go away from a slot and it floats off. (Space places one)"), TranslationServer.translate("Drag each piece into a slot. Let go away from a slot and it floats off."))
 		"screw":
 			bolts.clear()
 			for i in n:
@@ -85,19 +85,19 @@ func setup(m: String, n: int, col: Color, title: String) -> void:
 				bolts.append({"pos": Vector2(W * 0.5, H * 0.5 + 10) + Vector2(cos(a), sin(a)) * 95.0, "turns": 0.0})
 			bolt = 0
 			has_angle = false
-			_help = TranslationServer.translate("Circle the mouse around the lit bolt to turn it out. (or hold Space)")
+			_help = Kit.by_hand(TranslationServer.translate("Circle the mouse around the lit bolt to turn it out. (or hold Space)"), TranslationServer.translate("Circle your finger around the lit bolt to turn it out."))
 		"unroll":
 			edge = 0.0
 			tension = 0.0
 			snag_t = 0.0
-			_help = TranslationServer.translate("Hold the edge and pull it right, steady: too fast and the blanket snags. (or hold →)")
+			_help = Kit.by_hand(TranslationServer.translate("Hold the edge and pull it right, steady: too fast and the blanket snags. (or hold →)"), TranslationServer.translate("Hold the edge and pull it right, steady: too fast and the blanket snags."))
 		"slide":
 			depth = 0.0
 			offset = 0.0
 			drift = rng.randf_range(-1, 1)
 			bump_t = 0.0
 			sparks.clear()
-			_help = TranslationServer.translate("Keep the camera between the rails while it slides in: move the mouse left and right. (or A/D)")
+			_help = Kit.by_hand(TranslationServer.translate("Keep the camera between the rails while it slides in: move the mouse left and right. (or A/D)"), TranslationServer.translate("Keep the camera between the rails while it slides in: ◀ and ▶."))
 		"aim":
 			angles.clear()
 			targets.clear()

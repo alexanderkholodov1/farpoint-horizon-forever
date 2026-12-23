@@ -68,6 +68,12 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
 
+      - name: Publish the engine and the data on Cloudflare and GitHub Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash tools/dev/publish-data.sh release
+
       - name: Publish to Firebase Hosting
         run: npx --yes firebase-tools@15 deploy --only hosting --project aklabs-dev --non-interactive -m "${{ steps.version.outputs.version }}"
 
