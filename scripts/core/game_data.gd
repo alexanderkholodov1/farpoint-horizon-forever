@@ -48,6 +48,8 @@ func _init() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
 		language = str(cfg.get_value("game", "language", "en"))
+	elif OS.has_feature("web"):
+		language = OS.get_locale_language()   # the first visit speaks the browser's language, as the loading page does
 	if not LANGUAGES.has(language):
 		language = "en"
 	TranslationServer.set_locale(language)

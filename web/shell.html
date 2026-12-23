@@ -40,6 +40,13 @@ h1 b { color: #7ab8ff; letter-spacing: .07em; font-weight: 700; }
 #again { display: none; margin-top: 22px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 10px; background: #f2b45c;
   color: #1a1206; font: 600 17px/1 system-ui, sans-serif; cursor: pointer; }
 #again:focus-visible { outline: 3px solid #7ab8ff; outline-offset: 3px; }
+#wait { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; pointer-events: none; color: #f5f7ff;
+  font: 500 18px/1.4 system-ui, sans-serif; background: #02050b; opacity: 0; }
+#wait.on { display: grid; animation: appear .25s .25s forwards; }
+#wait i { position: relative; display: block; width: 180px; height: 3px; margin-bottom: 18px; border-radius: 3px; background: #16264a; overflow: hidden; }
+#wait i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #d9803c 60%, #ffe3a6); animation: sweep 1.4s ease-in-out infinite; }
+@keyframes appear { to { opacity: 1; } }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .broken #again { display: inline-block; }
 .broken #num { display: none; }
 </style>
@@ -60,7 +67,16 @@ h1 b { color: #7ab8ff; letter-spacing: .07em; font-weight: 700; }
   <p id="say"><span id="text"></span> <span id="num"></span></p>
   <button id="again" type="button"></button>
 </main>
+<div id="wait" role="status"><i></i><span></span></div>
 <noscript>Farpoint HORIZON needs JavaScript to run.</noscript>
+<script>
+// The sign over a screen that takes long to open; scripts/core/main.gd (_cover_opening) calls it. Only opacity and
+// transform move, so the browser animates it while the game is busy.
+window.FPWait = {
+  show: function (text) { const w = document.getElementById("wait"); w.lastChild.textContent = text; w.classList.add("on"); },
+  hide: function () { document.getElementById("wait").classList.remove("on"); },
+};
+</script>
 <script>window.FP_FILES = /*FP_FILES*/null/*FP_FILES*/;</script>
 <script src="delivery.js"></script>
 <script src="$GODOT_URL"></script>

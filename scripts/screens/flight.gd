@@ -927,7 +927,16 @@ func _to_landing() -> void:
 		return
 	leaving = true
 	GameState.flight["arrival_met_s"] = roundi(m.t - t_launch)
-	main.go_faded("landing", 1.0, 1.0)
+	main.go_faded("landing", 1.0, 1.0, {}, _descent_leg())
+
+
+## The way down from the lunar orbit, not flown on screen: half a lap of the ellipse from there to the ground (Kepler).
+func _descent_leg() -> Array:
+	var r := 1737.4                 # km, and the Moon's pull below in km3/s2 [S-nssdc-planets]
+	var a: float = r + float(GameState.flight.get("capture", {}).get("low_km", 100.0)) / 2.0
+	var land: Dictionary = FlightData.scenario_flight(mission.scenario).get("landing", {})
+	return [tr("Down from lunar orbit"), tr("Your lander falls for half a lap of the Moon, about %d minutes. You take over %d m above the ground.") % [
+		roundi(PI * sqrt(pow(a, 3.0) / 4902.8) / 60.0), roundi(float(land.get("start_offset_m", [0.0, 430.0, 0.0])[1]))]]
 
 
 ## A path that will not end around the Moon. Never a dead end: the game says so and offers the departure again.
