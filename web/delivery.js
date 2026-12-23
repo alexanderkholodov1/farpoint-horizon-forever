@@ -41,7 +41,8 @@
     const stop = new AbortController();
     let timer = setTimeout(() => stop.abort(), STALL_MS);
     try {
-      const r = await realFetch(url, { signal: stop.signal, mode: "cors", credentials: "omit" });
+      // no-store: the checked piece is kept below; the browser's own copy would be a second one, or a passing 404
+      const r = await realFetch(url, { signal: stop.signal, mode: "cors", credentials: "omit", cache: "no-store" });
       if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
       const reader = r.body.getReader();
       const data = new Uint8Array(size);

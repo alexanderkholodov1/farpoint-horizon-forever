@@ -7,9 +7,9 @@ when it served everything. So Firebase serves the page, and the two big files co
 |---|---|---|
 | The page, its scripts, the icon | Firebase Hosting | 81 KB |
 | The engine (`index.wasm`) | the data hosts, in pieces | 6.7 MB |
-| The game's data (`index.pck`) | the data hosts, in pieces | 45.7 MB |
+| The game's data (`index.pck`) | the data hosts, in pieces | 23.9 MB |
 
-Measured on 2026-12-21; `tools/dev/export-web.sh` prints the numbers of each build.
+Measured on 2026-12-22; `tools/dev/export-web.sh` prints the numbers of each build.
 
 ## The pieces
 - `tools/dev/pack-web.py` cuts the two files into pieces of 8 MiB, compresses each one with gzip and names it by the
@@ -21,12 +21,21 @@ Measured on 2026-12-21; `tools/dev/export-web.sh` prints the numbers of each bui
   `Access-Control-Allow-Origin: *` and add its address to that list.
 - On localhost and on a local network the pieces come from the build itself (`data/`).
 
-## GitHub Pages
-The one data host today. `tools/dev/publish-data.sh <channel>` writes the pieces to the branch `web-data`, which Pages
-serves, and waits until every piece answers; the page is deployed only after that. The branch is one commit,
-rewritten each time, with the pieces of the release, of `next` and of the version before each. Nobody else writes it.
-Pages asks for less than 100 GB a month (a soft limit): about 1,900 first visits with today's weight. A second host
-and lighter data raise it.
+## The data hosts
+`tools/dev/publish-data.sh <channel>` publishes the pieces on both and waits until every piece answers; the page is
+deployed only after that.
+
+**Cloudflare, the first.** A Worker with files only (`tools/cloudflare/`): requests to its files are free and without a
+stated limit, with at most 25 MiB a file. Each publication replaces all of its files, so it always gets the whole
+branch `web-data`.
+
+**GitHub Pages, the reserve,** asked only for a piece that Cloudflare fails to give. It serves the branch
+`web-data`: one commit, rewritten each time, with the pieces of the release, of `next`, of the preview and of the
+version before each. Nobody else writes it. Pages asks for less than 100 GB a month (a soft limit): about 3,200 first visits with today's weight.
+
+## A temporary address
+`tools/cloudflare/preview.sh` builds the branch in front of you and puts the whole game at a public address of the same
+Cloudflare project, which search engines are told to ignore. It is how a piece is played on a phone before it is merged.
 
 ## The engine
 Godot's own web template carries modules this game never uses. `tools/engine/build.sh` builds one with only what it
