@@ -1309,7 +1309,8 @@ class MapView extends Control:
 		var r: float = I.cabeus_r / I.km_px * k
 		draw_arc(c, r, 0, TAU, 64, Kit.C_ACCENT, 2.0)
 		draw_string(Kit.FONT_B, c + Vector2(-r, -r - 8), TranslationServer.translate("Cabeus  ·  100 km"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_ACCENT)
-		draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
+		if not Kit.compact:   # the small map has room for the two names that matter
+			draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
 		draw_circle(o + Vector2(s, s) * 0.5, 3.0, Kit.C_DIM)
 		var p: Vector2 = o + I.km_to_px(I.point) * k
 		var col: Color = Kit.C_OK if I.verdict() == "in" else Kit.C_BAD

@@ -26,6 +26,7 @@ test here was broken once on purpose to see it fail (issue #2).
 | `data.gd` | Every cited source exists, every player-facing text has a real Spanish version, every reference between catalogs exists |
 | `ground.gd`, `space_weather.gd` | Ground control's astronomy and mini-games; the solar storms on 400 random designs |
 | `sources.gd`, `credits.gd` | Every source cited in code or data is listed in `docs/sources.md`, and every source is in the credits |
+| `glyphs.gd` | Every character in the code, the translations and the data exists in the game's own fonts (a browser has no other to borrow from: a missing one is an empty box) |
 | `i18n.gd` | Both languages are really played, and no text the player can meet is left without Spanish |
 
 ## The look harnesses (by hand, need a window)

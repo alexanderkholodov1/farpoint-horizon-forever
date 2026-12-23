@@ -783,7 +783,7 @@ class Ladder extends Control:
 		draw_string(Kit.FONT_B, Vector2(10, 22), TranslationServer.translate("Height"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
 		# the swing
 		var sc := Vector2(size.x - 50, size.y - 22)
-		draw_string(Kit.FONT_B, Vector2(size.x - 100, size.y - 54), TranslationServer.translate("Swing"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
+		draw_string(Kit.FONT_B, Vector2(10, size.y - 10) if Kit.compact else Vector2(size.x - 100, size.y - 54), TranslationServer.translate("Swing"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
 		var a: float = L.swing
 		draw_line(sc - Vector2(0, 26), sc - Vector2(0, 26) + Vector2(sin(a), cos(a)) * 26.0, Kit.C_BAD if absf(a) > 0.17 else Kit.C_OK, 4.0)
 

@@ -143,7 +143,7 @@ class Gauge extends Control:
 	var _t := 0.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(100, 146) if Kit.compact else Vector2(124, 150)
+		custom_minimum_size = Vector2(100, 152) if Kit.compact else Vector2(124, 150)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 

@@ -110,11 +110,11 @@ static func texts_by_hand(d: Dictionary) -> Dictionary:
 ## The button that pauses, for who has no Esc key.
 static func pause_btn() -> Button:
 	var b := Button.new()
-	b.text = "❚❚"
+	b.draw.connect(func():   # drawn: the game's font has no pause sign, and a browser has no other font to borrow it from
+		for x in [-6.0, 2.0]:
+			b.draw_rect(Rect2(b.size * 0.5 + Vector2(x, -7.0), Vector2(4.0, 14.0)), C_ON_DARK))
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(46, BTN_H)
-	b.add_theme_font_size_override("font_size", T_BODY)
-	b.add_theme_color_override("font_color", C_ON_DARK)
 	b.add_theme_stylebox_override("normal", flat(Color(0.03, 0.05, 0.1, 0.82), Color(C_ON_DARK, 0.35), 10, 1, 8, 6))
 	b.pressed.connect(func(): b.get_tree().call_group("main", "overlay", "pause"))
 	return b

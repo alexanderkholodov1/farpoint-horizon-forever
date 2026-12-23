@@ -1780,8 +1780,8 @@ class Gauge extends Control:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.9))
-		var x0 := size.x * 0.35
-		var x1 := size.x * 0.65
+		var x0 := size.x * (0.15 if Kit.compact else 0.35)   # narrow on a phone: the words beside the bar need the room
+		var x1 := size.x * (0.32 if Kit.compact else 0.65)
 		var lo := 0.0
 		var hi := 1.0
 		var g0 := 0.0

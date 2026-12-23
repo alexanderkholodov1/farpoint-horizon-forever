@@ -404,7 +404,7 @@ func _photo_tile(ph: Dictionary, earned: bool) -> Control:
 		if ph.objective != "" and all.has(ph.objective) and all[ph.objective].has("how"):
 			what += "
 " + tr("How: %s") % tr(str(all[ph.objective].how))   # #98
-		var l := Kit.lbl("🔒  " + what, Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)
+		var l := Kit.lbl(what, Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size.x = 180
 		v.add_child(l)
