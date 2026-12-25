@@ -6,6 +6,7 @@ extends Node
 ## Run: tools/dev/godot.sh --path . --resolution 1600x900 res://tests/look/fullrun.tscn
 var g
 var n := 0
+var tag := OS.get_environment("FULLRUN_TAG")   ## In the name of each screenshot, for runs side by side.
 var t0 := 0
 var last_shot := 0.0
 var last_tag := ""
@@ -14,7 +15,7 @@ func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var dir := ProjectSettings.globalize_path("res://shots")
 	DirAccess.make_dir_recursive_absolute(dir)
-	get_viewport().get_texture().get_image().save_png("%s/full_%03d_%s.png" % [dir, n, name])
+	get_viewport().get_texture().get_image().save_png("%s/full_%s_%03d_%s.png" % [dir, tag, n, name])
 	print("shot ", n, " ", name, "  t=", int(secs()), " fps=", Engine.get_frames_per_second())
 	n += 1
 	last_shot = secs()

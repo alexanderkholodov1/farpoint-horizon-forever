@@ -16,14 +16,16 @@ static func files(dir: String, ext: String) -> PackedStringArray:
 	return out
 
 
-## Every screen and overlay by id: each script in scripts/screens/ is one, and its id is its file name
-## ("launch.gd" is "launch"). screen.gd is the base they all extend, not a screen.
+## Every screen and overlay by id, with the path of its script: each script in scripts/screens/ is one, and its id is
+## its file name ("launch.gd" is "launch"). screen.gd is the base they all extend, not a screen.
+## Paths, not loaded scripts: loading a screen's script loads everything it preloads (models, textures, shaders), so
+## loading all of them at startup loaded the whole game before the menu and froze the browser for seconds.
 static func screens() -> Dictionary:
 	var out := {}
 	for f in files("res://scripts/screens", ".gd"):
 		if f == "screen.gd":
 			continue
-		out[f.get_basename()] = load("res://scripts/screens/" + f)
+		out[f.get_basename()] = "res://scripts/screens/" + f
 	return out
 
 

@@ -104,7 +104,7 @@ static func mat(c: Color, rough := 0.7, metal := 0.0, emit := 0.0) -> StandardMa
 		m.emission_enabled = true
 		m.emission = c
 		m.emission_energy_multiplier = emit
-	return m
+	return Space.one_shader(m)
 
 
 static func box(parent: Node3D, size: Vector3, pos: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
@@ -175,7 +175,7 @@ static func bright_moon(r: float) -> MeshInstance3D:
 	mi.mesh = s
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_texture = Space.MOON_COLOR
+	m.albedo_texture = Space.moon_color()
 	m.albedo_color = Color(1.1, 1.1, 1.05)
 	mi.material_override = m
 	mi.rotation.y = PI
@@ -585,6 +585,7 @@ static func _capsule(world, env: Environment, lm: bool) -> Dictionary:
 	# the Sun lights only what is outside: inside, the cabin's own lamps do
 	layer2(outside)
 	world.sun.light_cull_mask = 2
+	world.sun.shadow_enabled = false   # nothing it lights is in the cabin's shadow, and drawing that shadow was half of the frame
 	if not lm:
 		world.planet = outside
 	# the cabin lights
@@ -637,6 +638,7 @@ static func _houston(world, env: Environment) -> Dictionary:
 	env.background_color = Color(0.02, 0.02, 0.03)
 	env.ambient_light_color = Color(0.5, 0.48, 0.45)
 	env.ambient_light_energy = 0.6
+	world.sun.shadow_enabled = false   # a room with no sun
 	var room := Node3D.new()
 	st.add_child(room)
 	var carpet := mat(Color(0.2, 0.22, 0.26), 1.0)
@@ -1590,7 +1592,7 @@ static func _lcross_space(world, env: Environment) -> Dictionary:
 	sm.rings = 64
 	moon.mesh = sm
 	var mm := StandardMaterial3D.new()
-	mm.albedo_texture = Space.MOON_COLOR
+	mm.albedo_texture = Space.moon_color()
 	mm.albedo_color = Color(0.8, 0.8, 0.8)
 	mm.roughness = 1.0
 	moon.material_override = mm

@@ -148,7 +148,7 @@ func _transfer_cases() -> void:
 	_check(trip_h > 60.0 and trip_h < 100.0, "the trip takes three to four days, like Apollo's")
 	m.advance(float(plan.time) - m.burn_time(dv) * 0.5 - m.t)
 	var t_b: float = m.t
-	while m.dv_used < dv:
+	while m.dv_used < dv and m.t - t_b < 900.0:   # bounded: a wrong number fails, it never hangs
 		m.advance(minf(0.5, (dv - m.dv_used) / m.accel()), 1.0)
 	var burn_s: float = m.t - t_b
 	var v: float = sqrt(m.vx * m.vx + m.vy * m.vy)
@@ -166,7 +166,7 @@ func _transfer_cases() -> void:
 	m.advance(float(p.t_closest) - cap_s * 0.5 - m.t)
 	var used0: float = m.dv_used
 	var t_c: float = m.t
-	while m.moon_orbit().high > 160000.0:
+	while m.moon_orbit().high > 160000.0 and m.t - t_c < 900.0 and m.moon_orbit().low > -200000.0:
 		m.advance(0.5, 1.0, -1.0, true)
 	var o: Dictionary = m.moon_orbit()
 	print("correction ", snappedf(float(c.dv), 0.1), " m/s; capture ", roundi(m.dv_used - used0), " m/s in ", roundi(m.t - t_c), " s into ", roundi(o.low / 1000.0), " x ", roundi(o.high / 1000.0), " km")

@@ -197,7 +197,7 @@ func _choose(id: String) -> void:
 	var lock: String = Progress.locked_by(id, GameData.SCENARIOS[id])
 	if lock != "":   # a locked card answers: what opens it, and where "All open" is for a demo
 		var why: String = tr("Coming soon") if lock == "soon" else tr("Finish “%s” first to open it") % GameData.SCENARIOS[lock].name
-		toast("🔒 " + why + "  ·  " + tr("Settings → All open unlocks every mission"), Kit.C_WARN)
+		toast(why + "  ·  " + tr("Settings → All open unlocks every mission"), Kit.C_WARN)
 		return
 	GameState.start_mission(id)
 	go("design", {"step": 0})

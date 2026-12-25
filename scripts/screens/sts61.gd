@@ -177,19 +177,24 @@ func _build_ui() -> void:
 	houston = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
 	houston.custom_minimum_size.x = 380
 	hv.add_child(houston)
-	hv.add_child(Kit.rule())
+	if not Kit.compact:
+		hv.add_child(Kit.rule())
 	for i in 3:
 		var row := Kit.lbl("", Kit.T_BODY, Kit.C_DIM, Kit.FONT_R, true)
 		hv.add_child(row)
+		row.visible = not Kit.compact   # on a phone the radio says the step in hand
 		step_rows.append(row)
 	# the toolbox
 	toolbox_panel = Kit.panel_box(Kit.PAD)
-	Kit.place(toolbox_panel, 0.5, 1, 0.5, 1, -560, -210, 560, -Kit.MARGIN)
+	Kit.place(toolbox_panel, 0.5, 1, 0.5, 1, -380 if Kit.compact else -560, -210, 380 if Kit.compact else 560, -Kit.MARGIN)
 	toolbox_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(toolbox_panel)
+	if Kit.compact:
+		Kit.phone_top(head, cp, hp, houston)
+		toolbox_panel.offset_top = -Kit.MARGIN
 	var tv := Kit.vbox(Kit.GAP)
 	toolbox_panel.add_child(tv)
-	tv.add_child(Kit.caps(tr("The toolbox · press 1 to 6 or click")))
+	tv.add_child(Kit.caps(Kit.by_hand(tr("The toolbox · press 1 to 6 or click"), tr("The toolbox · tap a tool"))))
 	toolbox_row = Kit.hbox(Kit.GAP)
 	tv.add_child(toolbox_row)
 	ring = Instruments.TimingRing.new()
@@ -258,7 +263,7 @@ func _fill_toolbox() -> void:
 func _tile(n: int, P: Dictionary) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", Kit.flat(Kit.C_CARD, Kit.C_EDGE, 10, 1, 8, 8))
-	pc.custom_minimum_size = Vector2(170, 0)
+	pc.custom_minimum_size = Vector2(118 if Kit.compact else 170, 0)
 	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pc.tooltip_text = tr(P.line)
 	pc.gui_input.connect(func(e: InputEvent):
@@ -269,7 +274,7 @@ func _tile(n: int, P: Dictionary) -> PanelContainer:
 	pc.add_child(v)
 	var icon := PartIcon.new()
 	icon.part = P.id
-	icon.custom_minimum_size = Vector2(150, 62)
+	icon.custom_minimum_size = Vector2(100, 50) if Kit.compact else Vector2(150, 62)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
 	var name_l := Kit.lbl("%d  %s" % [n, tr(P.name)], Kit.T_BODY - 1, Kit.C_TEXT, Kit.FONT_B, true)
@@ -529,7 +534,7 @@ func _lose() -> void:
 	Kit.UiSound.play("error", 0.0)
 	if held and is_instance_valid(held):
 		held.queue_free()
-	houston.text = tr("Press Enter to try this spacewalk again.")
+	houston.text = Kit.by_hand(tr("Press Enter to try this spacewalk again."), tr("Tap Try again to repeat this spacewalk."))
 	for k in actors:
 		actors[k].set_mood("tired")
 		actors[k].act = "hide"
@@ -595,13 +600,17 @@ func _start_focus() -> void:
 	target = rng.randf_range(0.55, 0.9)
 	dial = 0.0
 	focus_box = Kit.panel_box(Kit.PAD)
-	Kit.place(focus_box, 0.5, 0.5, 0.5, 0.5, -270, -230, 270, 330)
+	if Kit.compact:   # on the left, clear of the clock and the radio
+		Kit.place(focus_box, 0, 1, 0, 1, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 280, -Kit.MARGIN)
+		focus_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	else:
+		Kit.place(focus_box, 0.5, 0.5, 0.5, 0.5, -270, -230, 270, 330)
 	add_child(focus_box)
 	move_child(focus_box, flash.get_index())
 	var v := Kit.vbox(Kit.GAP)
 	focus_box.add_child(v)
 	focus_img = TextureRect.new()
-	focus_img.custom_minimum_size = Vector2(440, 440)
+	focus_img.custom_minimum_size = Vector2(250, 250) if Kit.compact else Vector2(440, 440)
 	focus_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	focus_img.texture = load(W.D.focus.after)
 	var m := ShaderMaterial.new()
@@ -628,7 +637,7 @@ func _start_focus() -> void:
 	row.add_child(dial_bar)
 	sharp_lbl = Kit.lbl("", Kit.T_BODY, Kit.C_GOLD, Kit.FONT_B)
 	row.add_child(sharp_lbl)
-	v.add_child(Kit.lbl(tr("← → or the wheel turn the correction; stop when the stars are points."), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
+	v.add_child(Kit.lbl(Kit.by_hand(tr("← → or the wheel turn the correction; stop when the stars are points."), tr("◀ ▶ turn the correction; stop when the stars are points.")), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	for k in actors:
 		actors[k].act = "float"
 		actors[k].set_mood("curious")
@@ -687,7 +696,7 @@ func _show_photo() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -560, -320, 560, 320)
+	Kit.center_card(p, 1120)
 	add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -700,7 +709,7 @@ func _show_photo() -> void:
 		img.texture = load(pair[0])
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		img.custom_minimum_size = Vector2(330, 330)
+		img.custom_minimum_size = Vector2(210, 210) if Kit.compact else Vector2(330, 330)
 		col.add_child(img)
 		col.add_child(Kit.lbl(pair[1], Kit.T_SMALL + 1, Kit.C_DIM, Kit.FONT_B))
 	var side := Kit.vbox(Kit.GAP)
