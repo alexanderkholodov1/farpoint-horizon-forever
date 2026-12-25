@@ -9,7 +9,8 @@ const Kit := preload("res://scripts/ui/kit.gd")
 const Screen := preload("res://scripts/screens/screen.gd")
 const Found := preload("res://scripts/core/found.gd")
 
-## Every screen and overlay by id, found in scripts/screens/ at startup (scripts/core/found.gd): a new screen is only a new
+## Every screen and overlay by id, with its script's path, found in scripts/screens/ at startup (scripts/core/found.gd).
+## A screen's script is loaded when it first opens, never all at startup (see Found.screens). A new screen is only a new
 ## file there, named after its id; nothing to register. An overlay is a screen opened with overlay(id).
 var SCREENS := {}
 
@@ -155,30 +156,110 @@ func go(id: String, args := {}) -> void:
 		screen.queue_free()
 	world.cam_free = true
 	screen_id = id
-	screen = _make(SCREENS[id], root_ui)
+	screen = _make(id, root_ui)
 	GameState.phase = id
 	screen.enter(args)
 	_cover_opening()
 
 
 var _openings := 0
-## A heavy screen's first frame can take seconds in a browser: it compiles shaders, and nothing of the game moves
-## meanwhile. The page shows its own sign (web/shell.html, FPWait), which the browser keeps moving by itself. It has to be
-## painted before that frame, so the game skips drawing for two; a screen that opens at once never shows it.
+## A heavy screen's first frame can take seconds in a browser: WebGL compiles every new shader the moment it is first
+## drawn, and the page cannot answer meanwhile (Chrome then says the page does not respond). Each new material costs 0.4
+## to 0.7 s on an ordinary laptop (Ryzen 5 7520U, Chrome, issue #21), and the menu alone has a dozen, so drawn all at
+## once they froze the page for 6.6 s. Here the screen's 3D appears one new material per frame instead: the page
+## answers between frames, and the total time is the same.
+## The page shows its own sign meanwhile (web/shell.html, FPWait), which the browser keeps moving by itself. It has to
+## be painted before the first heavy frame, so the game skips drawing for two; a screen that opens at once never shows it.
 func _cover_opening() -> void:
 	if not OS.has_feature("web"):
 		return
 	_openings += 1
 	var mine := _openings
+	var held := _hold_new_materials()
 	JavaScriptBridge.eval("window.FPWait && FPWait.show(%s)" % JSON.stringify(tr("Setting the scene")), true)
 	RenderingServer.render_loop_enabled = false
 	for i in 2:
 		await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true
+	await get_tree().process_frame   # the sky and the interface compile alone first: they cannot be split
+	while not held.is_empty() and mine == _openings:
+		held = _release_one_material(held)
+		await get_tree().process_frame
+	_release(held)   # a newer opening took over: what this one still held is drawn again at once
 	for i in 3:
 		await get_tree().process_frame
 	if mine == _openings:
 		JavaScriptBridge.eval("window.FPWait && FPWait.hide()", true)
+
+
+const _HIDDEN := 1.0e30          ## A visibility_range_begin no camera is ever beyond: the node is not drawn.
+var _compiled := {}              ## Material keys already drawn once in this session: their shaders are compiled.
+
+## Stops drawing every visible 3D node of the world whose material has not been drawn yet. Returns [node, its
+## visibility_range_begin] pairs. visibility_range_begin, not visible, so a screen that shows or hides its nodes meanwhile
+## keeps doing so (no script uses visibility ranges).
+func _hold_new_materials() -> Array:
+	var held := []
+	var stack: Array[Node] = [world]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		var g := n as GeometryInstance3D
+		if g and g.is_visible_in_tree() and not _compiled.has(_material_key(g)):
+			held.append([g, g.visibility_range_begin])
+			g.visibility_range_begin = _HIDDEN
+	return held
+
+
+## Draws again, for the next frame, one held node with a material not drawn yet and every held node whose material is
+## drawn already. Returns what is still held.
+func _release_one_material(held: Array) -> Array:
+	var rest := []
+	var new_key := ""
+	for h in held:
+		if not is_instance_valid(h[0]):
+			continue
+		var key := _material_key(h[0])
+		if _compiled.has(key):
+			_release([h])
+		elif new_key == "":
+			new_key = key
+			_compiled[key] = true
+			_release([h])
+		else:
+			rest.append(h)
+	return rest
+
+
+func _release(held: Array) -> void:
+	for h in held:
+		if is_instance_valid(h[0]) and h[0].visibility_range_begin >= _HIDDEN * 0.5:   # stored as a 32-bit float: never exactly _HIDDEN
+			h[0].visibility_range_begin = h[1]
+
+
+## What decides which shader a node is drawn with, as far as a script can see it: the shader of a ShaderMaterial, or
+## the features of a StandardMaterial3D that select its generated shader. Two nodes with the same key share a shader.
+func _material_key(g: GeometryInstance3D) -> String:
+	var mats := []
+	if g.material_override:
+		mats.append(g.material_override)
+	elif g is MeshInstance3D and (g as MeshInstance3D).mesh:
+		var mi := g as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			mats.append(mi.get_active_material(i))
+	var key := g.get_class() + (" skin" if g is MeshInstance3D and (g as MeshInstance3D).skin else "")
+	for m in mats:
+		if m is ShaderMaterial:
+			key += " S%d" % (m.shader.get_instance_id() if m.shader else 0)
+		elif m is BaseMaterial3D:
+			var b: BaseMaterial3D = m
+			key += " B%d.%d.%d.%d.%d.%d.%d.%d.%d.%d.%d.%d.%d" % [b.transparency, b.shading_mode, b.cull_mode, b.blend_mode,
+				b.depth_draw_mode, int(b.no_depth_test), int(b.vertex_color_use_as_albedo), int(b.emission_enabled),
+				int(b.normal_enabled), b.billboard_mode, int(b.albedo_texture != null), int(b.disable_receive_shadows),
+				int(b.metallic_texture != null or b.roughness_texture != null or b.emission_texture != null)]
+		else:
+			key += " -"
+	return key
 
 
 ## Fades to black in out_time, goes to screen `id`, and fades back in in_time.
@@ -233,12 +314,15 @@ func _tell_leg(leg: Array) -> void:
 
 ## Opens overlay `id` (a key of OVERLAYS) on top of the current screen.
 func overlay(id: String, args := {}) -> void:
-	var o: Screen = _make(SCREENS[id], screen)
+	var o: Screen = _make(id, screen)
 	o.enter(args)
 
 
-func _make(script: GDScript, parent: Control) -> Screen:
-	var s: Screen = script.new()
+var _scripts := {}     ## The screens' scripts loaded so far, by id: a screen opened again is not loaded again.
+func _make(id: String, parent: Control) -> Screen:
+	if not _scripts.has(id):
+		_scripts[id] = load(SCREENS[id])
+	var s: Screen = _scripts[id].new()
 	s.main = self
 	s.world = world
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
