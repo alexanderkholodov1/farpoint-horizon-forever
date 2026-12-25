@@ -175,7 +175,7 @@ static func bright_moon(r: float) -> MeshInstance3D:
 	mi.mesh = s
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_texture = Space.MOON_COLOR
+	m.albedo_texture = Space.moon_color()
 	m.albedo_color = Color(1.1, 1.1, 1.05)
 	mi.material_override = m
 	mi.rotation.y = PI
@@ -1592,7 +1592,7 @@ static func _lcross_space(world, env: Environment) -> Dictionary:
 	sm.rings = 64
 	moon.mesh = sm
 	var mm := StandardMaterial3D.new()
-	mm.albedo_texture = Space.MOON_COLOR
+	mm.albedo_texture = Space.moon_color()
 	mm.albedo_color = Color(0.8, 0.8, 0.8)
 	mm.roughness = 1.0
 	moon.material_override = mm

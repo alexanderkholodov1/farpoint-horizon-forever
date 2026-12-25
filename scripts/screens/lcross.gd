@@ -173,7 +173,7 @@ func _build_world() -> void:
 	moon.mesh = sm
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mm.albedo_texture = Space.MOON_COLOR
+	mm.albedo_texture = Space.moon_color()
 	mm.albedo_color = Color(0.16, 0.16, 0.17)
 	moon.material_override = mm
 	moon.position = Vector3(0, -R, 0)

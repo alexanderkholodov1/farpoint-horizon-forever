@@ -447,7 +447,7 @@ func _build_flyby() -> void:
 	sm.rings = 96
 	moon.mesh = sm
 	var mm := StandardMaterial3D.new()
-	mm.albedo_texture = Space.MOON_COLOR
+	mm.albedo_texture = Space.moon_color()
 	mm.albedo_color = Color(0.85, 0.85, 0.85)
 	mm.roughness = 1.0
 	moon.material_override = mm
