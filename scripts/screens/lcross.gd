@@ -18,6 +18,7 @@ const Impact := preload("res://scripts/missions/lcross/impact.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const Space := preload("res://scripts/world/space_builder.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const VIEW_DIR := Vector3(0.18, 1.0, 0.5)   ## From the impact point toward the falling craft (our simplification).
 
 var I: Impact
@@ -97,6 +98,7 @@ var cross: Control
 var tags: Control
 var brief: Control
 var lose_layer: Control
+var lost_at := {}               ## The stage that failed and what it needs to start again there (#30); {} for none.
 
 
 func enter(args: Dictionary) -> void:
@@ -112,9 +114,24 @@ func enter(args: Dictionary) -> void:
 	_build_ui()
 	impact_at = Vector3(I.point.x, 0.0, I.point.y)
 	_say("Wayra", tr("Separation at 01:50 UT. The Centaur is ours to aim, nine hours and forty minutes before it hits."))
-	_show_brief()
+	var resume: Dictionary = args.get("resume", {})
+	if resume.get("stage", "") == "instruments":
+		_resume_instruments(resume)
+	else:
+		_show_brief()
 	_phone_layout()
 	TouchKeys.attach(self)
+
+
+## Try again from the instruments (#30): the Centaur keeps the aim that hit Cabeus's dark floor; a short warp, then
+## the instruments, the flash, the plume and the dive are all played again (they all make the data).
+func _resume_instruments(r: Dictionary) -> void:
+	I.point = Vector2(float(r.x), float(r.y))
+	I.used = float(r.used)
+	_release()
+	t = float(I.P.warp_to_s) - 2.0 * float(I.P.warp)
+	var back_in := RetryHints.resumed("lcross")
+	_say(back_in.who, back_in.text)
 
 
 func exit() -> void:
@@ -643,8 +660,9 @@ func _impact() -> void:
 	thump.play()
 	Kit.UiSound.play("whoosh")
 	if verdict != "in":
-		_lose(tr(T.missed if verdict == "missed" else T.sunlit), tr(T.missed_sub if verdict == "missed" else T.sunlit_sub))
+		_lose(tr(T.missed if verdict == "missed" else T.sunlit), tr(T.missed_sub if verdict == "missed" else T.sunlit_sub), RetryHints.fail("lcross", "aim"))
 		return
+	RetryHints.passed("lcross", "aim")
 	plume.visible = true
 	side_panel.visible = true
 	arm_panel.visible = false
@@ -953,8 +971,10 @@ func _end() -> void:
 		(gl.node as Node3D).queue_free()
 	glints.clear()
 	if _data() < float(I.D.stages.need):
-		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)])
+		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)], RetryHints.fail("lcross", "data"),
+				{"stage": "instruments", "x": I.point.x, "y": I.point.y, "used": I.used})
 		return
+	RetryHints.passed("lcross", "data")
 	_shout(tr(T.end), tr(T.end_sub))
 	hint.text = ""
 	_say("Wayra", tr("Signal lost at 11:35:36 UT. Just as planned. Data is home."))
@@ -983,8 +1003,11 @@ func _stages_ui() -> void:
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason. `at`: the stage to start again
+## from (#30), {} when the mission starts again from the top.
+func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	phase = "lost"
+	lost_at = at
 	phase_t = 0.0
 	Kit.UiSound.play("error")
 	hint.text = ""
@@ -1011,18 +1034,32 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
+	var again := Kit.btn(tr("Try this stage again  ·  Enter") if not at.is_empty() else tr("Try again  ·  Enter"), _again_here, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	if not at.is_empty():
+		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
 
+## The whole mission again, from the briefing.
 func _again() -> void:
 	go("lcross", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## Again from the stage that failed (#30), or from the top when it was the first.
+func _again_here() -> void:
+	if lost_at.is_empty():
+		_again()
+		return
+	go("lcross", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
 
 
 func _continue() -> void:
@@ -1251,7 +1288,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			return
 	elif phase == "lost":
-		if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_R:
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			_again_here()
+		elif k == KEY_R:
 			_again()
 		else:
 			return
