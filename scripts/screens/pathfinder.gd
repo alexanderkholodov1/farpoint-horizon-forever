@@ -15,6 +15,7 @@ const Landing := preload("res://scripts/missions/pathfinder/landing.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const CuyActor := preload("res://scripts/story/cuy_actor.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const BALL_R := 2.6
 const TIME_FAST := 4.0
 
@@ -344,8 +345,10 @@ func _descent(delta: float) -> void:
 		roar.stop()
 		thump.play()
 		if L.burst:
-			_lose(tr(T.tangled if L.tangled else T.burst), tr(T.tangled_sub if L.tangled else T.burst_sub))
+			_lose(tr(T.tangled if L.tangled else T.burst), tr(T.tangled_sub if L.tangled else T.burst_sub), RetryHints.fail("pathfinder", "cut" if L.tangled else "rockets"))
 		else:
+			RetryHints.passed("pathfinder", "rockets")
+			RetryHints.passed("pathfinder", "cut")
 			_start_bounces()
 
 
@@ -516,13 +519,14 @@ func _ramp(delta: float) -> void:
 	if absf(ramp_off) > 0.17:
 		Engine.time_scale = 1.0
 		rover.rotation.z = signf(ramp_off) * -0.8
-		_lose(tr(T.off), tr(T.off_sub))
+		_lose(tr(T.off), tr(T.off_sub), RetryHints.fail("pathfinder", "ramp"))
 		return
 	if ramp_s >= 1.0:
 		_wheel()
 
 
 func _wheel() -> void:
+	RetryHints.passed("pathfinder", "ramp")
 	phase = "wheel"
 	phase_t = 0.0
 	Engine.time_scale = 0.4
@@ -545,7 +549,8 @@ func _wheel() -> void:
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason.
+func _lose(a: String, b: String, cuy := {}) -> void:
 	phase = "lost"
 	phase_t = 0.0
 	Engine.time_scale = 1.0
@@ -571,6 +576,9 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
