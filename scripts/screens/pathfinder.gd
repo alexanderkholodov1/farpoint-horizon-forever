@@ -44,6 +44,7 @@ var hint: Label
 var bubble: Label
 var flash: ColorRect
 var lose_layer: Control
+var lost_at := {}               ## The stage that failed and what it needs to start again there (#30); {} for none.
 var photo_shown := false
 var brief: Control
 var steps_box: VBoxContainer
@@ -99,9 +100,34 @@ func enter(args: Dictionary) -> void:
 	cam_pos = g[0]
 	cam_look = g[1]
 	houston.text = tr("Radar has the ground: 1.6 km. Steady the lander, then the rockets, then the cut.")
-	_show_brief()
+	var resume: Dictionary = args.get("resume", {})
+	if resume.get("stage", "") == "ramp":
+		_resume_ramp(resume)
+	else:
+		_show_brief()
 	_phone_layout()
 	TouchKeys.attach(self)
+
+
+## Try again on the ramp (#30): the descent and the bounces already happened, with the same result (the stars come
+## from them); the lander rests where it stopped and the petals open again.
+func _resume_ramp(r: Dictionary) -> void:
+	L.impact = float(r.impact)
+	L.fire_swing = float(r.fire_swing)
+	L.fired = true
+	L.released = true
+	L.landed = true
+	L.alt = 0.0
+	rocks_hit = int(r.rocks)
+	bounce = int(r.bounces)
+	ball = Vector3(float(r.x), BALL_R, float(r.z))
+	(S.bridle as Node3D).visible = false
+	_rest()
+	var g := _cam_goal()
+	cam_pos = g[0]
+	cam_look = g[1]
+	var back_in := RetryHints.resumed("pathfinder")
+	houston.text = back_in.who + ": " + back_in.text
 
 
 func exit() -> void:
@@ -522,7 +548,8 @@ func _ramp(delta: float) -> void:
 	if absf(ramp_off) > 0.17:
 		Engine.time_scale = 1.0
 		rover.rotation.z = signf(ramp_off) * -0.8
-		_lose(tr(T.off), tr(T.off_sub), RetryHints.fail("pathfinder", "ramp"))
+		_lose(tr(T.off), tr(T.off_sub), RetryHints.fail("pathfinder", "ramp"),
+				{"stage": "ramp", "impact": L.impact, "fire_swing": L.fire_swing, "rocks": rocks_hit, "bounces": bounce, "x": ball.x, "z": ball.z})
 		return
 	if ramp_s >= 1.0:
 		_wheel()
@@ -552,9 +579,11 @@ func _wheel() -> void:
 
 
 # ===================================================================================== THE END
-## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason.
-func _lose(a: String, b: String, cuy := {}) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason. `at`: the stage to start again
+## from (#30), {} when the mission starts again from the top.
+func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	phase = "lost"
+	lost_at = at
 	phase_t = 0.0
 	Engine.time_scale = 1.0
 	Kit.UiSound.play("error", 0.0)
@@ -585,15 +614,26 @@ func _lose(a: String, b: String, cuy := {}) -> void:
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
+	var again := Kit.btn(tr("Try this stage again  ·  Enter") if not at.is_empty() else tr("Try again  ·  Enter"), _again_here, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	if not at.is_empty():
+		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
 
+## The whole mission again, from the briefing.
 func _again() -> void:
 	go("pathfinder", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## Again from the stage that failed (#30), or from the top when it was the first.
+func _again_here() -> void:
+	if lost_at.is_empty():
+		_again()
+		return
+	go("pathfinder", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
 
 
 func _continue() -> void:
@@ -733,7 +773,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			return
 	elif phase == "lost":
-		if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_R:
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			_again_here()
+		elif k == KEY_R:
 			_again()
 		else:
 			return

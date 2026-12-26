@@ -45,6 +45,15 @@ static func line(mission: String, hint: String, n: int) -> Dictionary:
 	return {"who": str(d.who), "text": TranslationServer.translate(text)}
 
 
+## What is said when a mission starts again at the stage that failed (#30): {"who", "text"} from the "resume" lines.
+static func resumed(mission: String) -> Dictionary:
+	var d: Dictionary = lines().get("resume", {}).get(mission, {})
+	if d.is_empty():
+		push_warning("retry_hints: no resume line for " + mission)
+		return {"who": "", "text": ""}
+	return {"who": str(d.who), "text": TranslationServer.translate(str(d.text))}
+
+
 ## The step was passed: its count starts again.
 static func passed(mission: String, step: String) -> void:
 	_counts().erase(mission + "/" + step)

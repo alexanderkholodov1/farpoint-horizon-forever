@@ -1,5 +1,5 @@
 {
-	"doc": "What a cuy says when a player fails the same mission step again (issue #28; logic in scripts/story/retry_hints.gd). For each mission, one entry per step (or per way a step can fail): 'nudge' after 2 failures in a row says what to try, not the answer; 'exact' after 3 names the exact action. Numbers come from each mission's own data (data/missions/*.json). Spanish: i18n/cuy-hints.csv.",
+	"doc": "What a cuy says when a player fails the same mission step again (issue #28; logic in scripts/story/retry_hints.gd). \"resume\": what is said when a mission starts again at the stage that failed (issue #30). For each mission, one entry per step (or per way a step can fail): 'nudge' after 2 failures in a row says what to try, not the answer; 'exact' after 3 names the exact action. Numbers come from each mission's own data (data/missions/*.json). Spanish: i18n/cuy-hints.csv.",
 	"sts61": {
 		"pick": {"who": "Rumi", "nudge": "Mission Control says which part comes next. Find it in the toolbox.", "exact": "Read the radio line, then press that part's number, 1 to 6. A wrong part costs 5 seconds."},
 		"drag": {"who": "Killa", "nudge": "Let go only on top of a slot. Anywhere else the piece floats away.", "exact": "Drag each piece right onto its slot and let go there. Or press Space to place one."},
@@ -16,6 +16,11 @@
 	"lcross": {
 		"aim": {"who": "Rumi", "nudge": "Aim for the darkest part of Cabeus. Ice hides in the shadow.", "exact": "Small burns with WASD until the impact point sits on the black floor inside Cabeus. Then press Enter."},
 		"data": {"who": "Killa", "nudge": "Most of the data comes from the ice in the plume.", "exact": "Catch many blue glints in a row with SPACE and leave the grey dust alone. The ice is more than half the data."}
+	},
+	"resume": {
+		"pathfinder": {"who": "JPL", "text": "Landed already. Again from the ramp: Sojourner, roll!"},
+		"lcross": {"who": "Rumi", "text": "Same aim as before, right on the dark floor. Again from the instruments."},
+		"dart": {"who": "Inti", "text": "Dimorphos is still locked. Again from the steering!"}
 	},
 	"dart": {
 		"lock": {"who": "Inti", "nudge": "Watch the dot. When it splits in two, choose quickly.", "exact": "When you see two dots, press A or D to pick the small one, then Enter to lock it."},

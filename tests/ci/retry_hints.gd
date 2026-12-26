@@ -36,6 +36,12 @@ func _lines_complete() -> void:
 	for m in d:
 		if m == "doc":
 			continue
+		if m == "resume":
+			for k in d[m]:
+				var t := str(d[m][k].get("text", ""))
+				if str(d[m][k].get("who", "")) == "" or t == "" or not es.has(t) or es[t] == t:
+					errors.append("resume/%s: no who, no text or no Spanish" % k)
+			continue
 		for step in d[m]:
 			var h: Dictionary = d[m][step]
 			for k in ["who", "nudge", "exact"]:
