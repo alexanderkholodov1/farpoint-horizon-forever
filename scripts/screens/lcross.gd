@@ -18,6 +18,7 @@ const Impact := preload("res://scripts/missions/lcross/impact.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const Space := preload("res://scripts/world/space_builder.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const VIEW_DIR := Vector3(0.18, 1.0, 0.5)   ## From the impact point toward the falling craft (our simplification).
 
 var I: Impact
@@ -643,8 +644,9 @@ func _impact() -> void:
 	thump.play()
 	Kit.UiSound.play("whoosh")
 	if verdict != "in":
-		_lose(tr(T.missed if verdict == "missed" else T.sunlit), tr(T.missed_sub if verdict == "missed" else T.sunlit_sub))
+		_lose(tr(T.missed if verdict == "missed" else T.sunlit), tr(T.missed_sub if verdict == "missed" else T.sunlit_sub), RetryHints.fail("lcross", "aim"))
 		return
+	RetryHints.passed("lcross", "aim")
 	plume.visible = true
 	side_panel.visible = true
 	arm_panel.visible = false
@@ -953,8 +955,9 @@ func _end() -> void:
 		(gl.node as Node3D).queue_free()
 	glints.clear()
 	if _data() < float(I.D.stages.need):
-		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)])
+		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)], RetryHints.fail("lcross", "data"))
 		return
+	RetryHints.passed("lcross", "data")
 	_shout(tr(T.end), tr(T.end_sub))
 	hint.text = ""
 	_say("Wayra", tr("Signal lost at 11:35:36 UT. Just as planned. Data is home."))
@@ -983,7 +986,8 @@ func _stages_ui() -> void:
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason.
+func _lose(a: String, b: String, cuy := {}) -> void:
 	phase = "lost"
 	phase_t = 0.0
 	Kit.UiSound.play("error")
@@ -1011,6 +1015,9 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)

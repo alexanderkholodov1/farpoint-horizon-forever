@@ -16,6 +16,7 @@ const Approach := preload("res://scripts/missions/dart/approach.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const Space := preload("res://scripts/world/space_builder.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const DIDYMOS_AT := Vector3(-0.95, 0.25, -0.7)   ## Didymos from Dimorphos (km): 1.2 km apart, ours.
 const CAM_FOV := 1.0           ## Godot's narrowest camera; DRACO's 0.29 degrees is kept by bringing the eye closer.
 
@@ -367,9 +368,10 @@ func _lock() -> void:
 		_pop(tr("Still one dot. Wait for it to split."), Kit.C_BAD)
 		return
 	if pick == 0:
-		_lose(tr(T.big), tr(T.big_sub))
+		_lose(tr(T.big), tr(T.big_sub), RetryHints.fail("dart", "lock", "pick"))
 		return
 	lock_q = 1.0
+	RetryHints.passed("dart", "lock")
 	now_lbl.text = ""
 	phase = "steer"
 	phase_t = 0.0
@@ -454,8 +456,9 @@ func _impact() -> void:
 	now_lbl.text = ""
 	thump.play()
 	if not A.hits(0.0):
-		_lose(tr(T.miss), tr(T.miss_sub) + "\n" + tr("Missed by %d m.") % int(A.miss(0.0).length()))
+		_lose(tr(T.miss), tr(T.miss_sub) + "\n" + tr("Missed by %d m.") % int(A.miss(0.0).length()), RetryHints.fail("dart", "steer"))
 		return
+	RetryHints.passed("dart", "steer")
 	scope_panel.visible = false
 	cross.visible = false
 	hint.text = ""
@@ -590,7 +593,8 @@ func _score() -> float:
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason.
+func _lose(a: String, b: String, cuy := {}) -> void:
 	phase = "lost"
 	phase_t = 0.0
 	Kit.UiSound.play("error")
@@ -618,6 +622,9 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
@@ -646,9 +653,10 @@ func _show_result() -> void:
 	hint.text = ""
 	var total := _score()
 	if total < float(A.D.score.need):
-		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)])
+		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)], RetryHints.fail("dart", "measure"))
 		result_shown = false
 		return
+	RetryHints.passed("dart", "measure")
 	var shade := ColorRect.new()
 	shade.color = Kit.C_SHADE
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -728,7 +736,7 @@ func process(delta: float) -> void:
 			t += delta * sp
 			A.update(delta * sp, t)
 			if t >= float(A.P.real_s):
-				_lose(tr("No lock."), tr("DART needs its target in time. Try again."))
+				_lose(tr("No lock."), tr("DART needs its target in time. Try again."), RetryHints.fail("dart", "lock"))
 		"steer":
 			sp = float(A.P.steer_fast) if t < -120.0 else (6.0 if t < float(A.P.real_s) else 1.0)
 			# the last seconds: the rock fills the view, the craft shakes
