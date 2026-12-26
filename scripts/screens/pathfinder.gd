@@ -344,8 +344,11 @@ func _descent(delta: float) -> void:
 		Engine.time_scale = 1.0
 		roar.stop()
 		thump.play()
+		# the hint is on the rockets until they were fired, then on the cut
+		if L.burst and L.tangled and L.fired:
+			RetryHints.passed("pathfinder", "rockets")
 		if L.burst:
-			_lose(tr(T.tangled if L.tangled else T.burst), tr(T.tangled_sub if L.tangled else T.burst_sub), RetryHints.fail("pathfinder", "cut" if L.tangled else "rockets"))
+			_lose(tr(T.tangled if L.tangled else T.burst), tr(T.tangled_sub if L.tangled else T.burst_sub), RetryHints.fail("pathfinder", "cut" if L.tangled and L.fired else "rockets"))
 		else:
 			RetryHints.passed("pathfinder", "rockets")
 			RetryHints.passed("pathfinder", "cut")
