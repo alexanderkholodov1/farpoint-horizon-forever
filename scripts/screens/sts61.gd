@@ -935,7 +935,7 @@ class PartIcon extends Control:
 ## The buttons a phone needs now (scripts/ui/touch_keys.gd): the parts are tapped; the work needs its keys.
 func touch_keys() -> Array:
 	if phase == "focus":
-		return [["◀", KEY_A, "left"], ["▶", KEY_D, "right"]]
+		return [["◀", KEY_A, "right"], ["▶", KEY_D, "right"]]
 	if phase == "walks" and W.picked != "":
 		match work.mode:   # one button a side at most: the job's panel stays clear between them
 			"unroll":
