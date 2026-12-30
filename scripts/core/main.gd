@@ -45,6 +45,8 @@ func _ready() -> void:
 
 
 func _setup_ui() -> void:
+	# the web engine carries no built-in font (tools/engine/): a control outside a themed layer would draw hex boxes
+	ThemeDB.fallback_font = Kit.FONT_R
 	ui = CanvasLayer.new()
 	add_child(ui)
 	root_ui = Control.new()

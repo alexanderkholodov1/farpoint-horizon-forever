@@ -87,6 +87,7 @@ func _build() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Kit.build_theme()   # its own layer: nothing above gives it the game's font and buttons
 	add_child(root)
 	card = Kit.panel_box(Kit.PAD)
 	Kit.place(card, 0.5, 1, 0.5, 1, -460, -Kit.MARGIN - 60, 460, -Kit.MARGIN)
