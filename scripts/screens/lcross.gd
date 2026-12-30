@@ -55,6 +55,7 @@ var dive_sum := 0.0
 var dive_n := 0
 var stage_rows: Array = []
 var stage_names: Array = []
+var stage_at := 0             ## The step in hand: where a lost mission failed.
 var arm_panel: PanelContainer
 var arm_tiles: Array = []
 var meter: Control
@@ -997,12 +998,18 @@ func _stages_ui() -> void:
 			cur = 3
 		"dive":
 			cur = 4
+		"lost":
+			cur = stage_at
 		_:
 			cur = 5
-	for i in stage_rows.size():
-		var l: Label = stage_rows[i]
-		l.text = ("✓  " if i < cur else ("▶  " if i == cur else "·  ")) + stage_names[i]
-		l.add_theme_color_override("font_color", Kit.C_OK if i < cur else (Kit.C_GOLD if i == cur else Kit.C_DIM))
+	var missed := []   # gone by without doing it: no tick for it (#4)
+	if not armed.has("on"):
+		missed.append(1)
+	if I.used_pulse.is_empty():
+		missed.append(3)
+	if flash_q <= 0.0:
+		missed.append(2)
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed)
 
 
 # ===================================================================================== THE END
@@ -1048,6 +1055,7 @@ func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	row.add_child(again)
 	if not at.is_empty():
 		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
@@ -1063,6 +1071,11 @@ func _again_here() -> void:
 		_again()
 		return
 	go("lcross", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -1312,8 +1325,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				if not e.echo:
 					_release()
-			KEY_ESCAPE:
-				go(back)
 			_:
 				return
 	elif phase == "four" and not e.echo and k == KEY_SPACE:
@@ -1323,8 +1334,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			_flash_result(phase_t)
 	elif phase == "fall" and not e.echo and k >= KEY_1 and k <= KEY_6:
 		_arm_key(k - KEY_1)
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()

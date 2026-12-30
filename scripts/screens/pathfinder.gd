@@ -622,6 +622,7 @@ func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	row.add_child(again)
 	if not at.is_empty():
 		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
@@ -637,6 +638,11 @@ func _again_here() -> void:
 		_again()
 		return
 	go("pathfinder", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -793,8 +799,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		if L.cut():
 			Kit.UiSound.play("snap")
 			houston.text = tr("Bridle cut at %d m! Falling free...") % int(round(L.alt))
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()

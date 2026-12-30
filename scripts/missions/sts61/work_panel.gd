@@ -15,6 +15,8 @@ const Kit := preload("res://scripts/ui/kit.gd")
 const W := 760.0
 const H := 330.0
 
+const AIM_LOCK := 0.1    ## Radians off its instrument at which a mirror's beam still counts (ours).
+const AIM_DIST := 300.0  ## From a mirror to its instrument on the panel.
 var mode := "drag"
 var count := 2                ## Pieces, bolts or mirrors.
 var colour := Color(0.8, 0.8, 0.8)
@@ -306,7 +308,7 @@ func _process(delta: float) -> void:
 					angles[mirror] = clampf(angles[mirror] + delta * 0.6, -1.2, 1.2)
 				if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S):
 					angles[mirror] = clampf(angles[mirror] - delta * 0.6, -1.2, 1.2)
-				if absf(angles[mirror] - targets[mirror]) < 0.05:
+				if absf(angles[mirror] - targets[mirror]) < AIM_LOCK:
 					lock_t += delta
 					if lock_t > 0.45:
 						Kit.UiSound.play("snap")
@@ -453,9 +455,10 @@ func _draw_aim() -> void:
 		var a: float = angles[i]
 		var dir := Vector2(1, 0).rotated(-a)
 		var hitp := m + dir * 330.0
-		draw_line(m, hitp, Color(1.0, 0.9, 0.5, 0.9 if lit or locked else 0.4), 3.0 if lit else 2.0)
-		var tgt := m + Vector2(1, 0).rotated(-targets[i]) * 300.0
-		draw_rect(Rect2(tgt - Vector2(22, 16), Vector2(44, 32)), Kit.C_OK if locked else Color(0.6, 0.62, 0.68), true)
+		draw_line(m, hitp, Color(1.0, 0.9, 0.5, 0.9 if lit or locked else 0.15), 3.0 if lit else 2.0)   # not its turn: faint
+		var tgt := m + Vector2(1, 0).rotated(-targets[i]) * AIM_DIST
+		var half := Vector2(22, AIM_DIST * AIM_LOCK)   # the box is what the beam must touch: drawn as wide as it counts
+		draw_rect(Rect2(tgt - half, half * 2.0), Kit.C_OK if locked else (Kit.C_GOLD if lit else Color(0.6, 0.62, 0.68, 0.5)), true)
 		draw_string(Kit.FONT_B, tgt + Vector2(-40, 32), TranslationServer.translate("Instrument"), HORIZONTAL_ALIGNMENT_CENTER, 80, Kit.T_SMALL, Kit.C_DIM)
 		var mm := Vector2(0, 26).rotated(-a * 0.5)
 		draw_line(m - mm, m + mm, Kit.C_GOLD if lit else (Kit.C_OK if locked else Color(0.8, 0.8, 0.85)), 6.0)

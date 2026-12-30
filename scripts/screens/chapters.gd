@@ -6,6 +6,7 @@ extends "res://scripts/screens/screen.gd"
 
 const DATA := "res://data/chapters.json"
 const Story := preload("res://scripts/screens/story.gd")
+const Progress := preload("res://scripts/story/campaign_progress.gd")
 const PHOTO_H := 132.0
 
 var chapters: Array = []
@@ -62,7 +63,35 @@ func enter(_args: Dictionary) -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(gap)
-	bar.add_child(Kit.accent_btn(Kit.btn(tr("▶  Play the whole story") + "  ·  Enter", _play_all, Kit.T_BODY), Kit.C_GOLD))
+	var next := next_chapter()
+	if next < 0:
+		bar.add_child(Kit.accent_btn(Kit.btn(tr("▶  Play the whole story") + "  ·  Enter", _play_all, Kit.T_BODY), Kit.C_GOLD))
+	else:
+		bar.add_child(Kit.btn(tr("Play the whole story"), _play_all, Kit.T_BODY))
+		bar.add_child(Kit.accent_btn(Kit.btn(tr("▶  Continue: %s") % tr(chapters[next].name) + "  ·  Enter", _continue_story, Kit.T_BODY), Kit.C_GOLD))
+
+
+## The first chapter not finished yet, in the story's order, once at least one is finished; -1 before the first and
+## after the last, when the whole story is what there is to play.
+func next_chapter() -> int:
+	var first := -1
+	var done := 0
+	for i in chapters.size():
+		if Progress.stars(chapters[i].id) >= 0:
+			done += 1
+		elif first < 0:
+			first = i
+	return first if done > 0 else -1
+
+
+## The story from the next chapter to its end.
+func _continue_story() -> void:
+	Kit.UiSound.play("click")
+	var from := next_chapter()
+	var list := ["prologue"] if from == 0 else []
+	for i in range(from, chapters.size()):
+		list.append(chapters[i].id)
+	go("story", {"scenes": Story.story(list), "back": "chapters"})
 
 
 func _card(i: int, C: Dictionary) -> Control:
@@ -97,7 +126,9 @@ func _card(i: int, C: Dictionary) -> Control:
 	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(pad)
-	var kind := Kit.caps("%d  ·  %s" % [i + 1, tr(C.year)])
+	var stars := Progress.stars(C.id)   # -1: not finished yet
+	var mark := "" if stars < 0 else "  ·  " + "★".repeat(stars) + "☆".repeat(3 - stars)
+	var kind := Kit.caps("%d  ·  %s%s" % [i + 1, tr(C.year), mark])
 	kind.add_theme_color_override("font_color", Kit.C_GOLD)
 	t.add_child(kind)
 	t.add_child(Kit.lbl(tr(C.name), 18 if Kit.compact else 22, Kit.C_TEXT, Kit.FONT_T, true))
@@ -137,7 +168,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	if e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER:
-		_play_all()
+		if next_chapter() < 0:
+			_play_all()
+		else:
+			_continue_story()
 	elif e.keycode == KEY_ESCAPE:
 		Kit.UiSound.play("click")
 		go("menu")

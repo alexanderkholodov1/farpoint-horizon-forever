@@ -191,6 +191,11 @@ func _finish() -> void:
 	row.add_child(Kit.accent_btn(Kit.btn(tr("Continue · Enter"), func(): _continue(), Kit.T_ACTION), Kit.C_GOLD))
 
 
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	go("reentry", {"craft": craft, "then": then_scenes, "back": back})
+
+
 func _continue() -> void:
 	if not then_scenes.is_empty():
 		go("story", {"scenes": then_scenes, "back": back})

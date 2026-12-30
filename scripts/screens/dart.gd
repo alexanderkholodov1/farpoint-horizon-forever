@@ -78,6 +78,7 @@ var scope: Control
 var fuel_lbl: Label
 var stage_rows: Array = []
 var stage_names: Array = []
+var stage_at := 0             ## The step in hand: where a lost mission failed.
 var measure_layer: Control
 var curve_view: Control
 var measure_lbl: Label
@@ -591,7 +592,7 @@ func _round_end() -> void:
 		_pop(tr("Too few dips marked"), Kit.C_BAD)
 		periods[round_i] = 0.0
 		if round_i == 0:
-			get_tree().create_timer(1.4).timeout.connect(func(): _round(1))
+			get_tree().create_timer(1.4, false).timeout.connect(func(): _round(1))
 		else:
 			phase = "reveal"
 			phase_t = 0.0
@@ -601,7 +602,7 @@ func _round_end() -> void:
 	_pop(tr("%d h %d min") % [int(m / 60.0), int(fmod(m, 60.0))], Kit.C_GOLD if q > 0.5 else Kit.C_BAD)
 	if round_i == 0:
 		_say("Rumi", tr("Before: %d h %d min. Now the same, after the impact.") % [int(m / 60.0), int(fmod(m, 60.0))])
-		get_tree().create_timer(1.4).timeout.connect(func(): _round(1))
+		get_tree().create_timer(1.4, false).timeout.connect(func(): _round(1))
 	else:
 		var diff: float = periods[0] - periods[1]
 		_shout(tr("%d minutes shorter!") % int(round(diff)), tr("NASA measured 32 minutes, plus or minus about 2."))
@@ -665,6 +666,7 @@ func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	row.add_child(again)
 	if not at.is_empty():
 		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
@@ -680,6 +682,11 @@ func _again_here() -> void:
 		_again()
 		return
 	go("dart", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -876,12 +883,12 @@ func _stages_ui() -> void:
 			cur = 3
 		"measure", "reveal":
 			cur = 3
+		"lost":
+			cur = stage_at
 		_:
 			cur = 4
-	for i in stage_rows.size():
-		var l: Label = stage_rows[i]
-		l.text = ("✓  " if i < cur else ("▶  " if i == cur else "·  ")) + stage_names[i]
-		l.add_theme_color_override("font_color", Kit.C_OK if i < cur else (Kit.C_GOLD if i == cur else Kit.C_DIM))
+	var missed := [2] if photo_cm <= 0.0 else []   # no last picture was taken: no tick for it (#4)
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -913,8 +920,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_photo()
 	elif phase == "measure" and not e.echo and k == KEY_SPACE:
 		_mark()
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()

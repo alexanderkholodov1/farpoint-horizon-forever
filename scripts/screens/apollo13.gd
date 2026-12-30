@@ -395,7 +395,7 @@ func _pick(id: String) -> void:
 				tw.tween_property(pc, "position:x", pc.position.x, 0.04)
 			if actors.has("killa"):
 				actors.killa.set_mood("scared")
-			get_tree().create_timer(1.6).timeout.connect(func():
+			get_tree().create_timer(1.6, false).timeout.connect(func():
 				if is_inside_tree() and not A.done:
 					_show_step())
 		"ok":
@@ -508,6 +508,7 @@ func _lose() -> void:
 	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.8).set_delay(0.8)
 	again.grab_focus()
 
@@ -569,6 +570,11 @@ func _show_photo() -> void:
 static func _mmss(sec: float) -> String:
 	var s := int(ceil(sec))
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -673,8 +679,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pick(part_keys[k - KEY_1])
 	elif k == KEY_SPACE and (ring as Instruments.TimingRing).active:
 		_press()
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()

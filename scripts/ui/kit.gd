@@ -107,6 +107,26 @@ static func texts_by_hand(d: Dictionary) -> Dictionary:
 	return d.texts.merged(d.get("touch", {}), true) if touch() else d.texts
 
 
+## A mission's steps: ✓ only for one that was done, ▶ for the one in hand, × for the one that failed, – for one that
+## went by without being done (`missed`). Returns the step in hand, which the screen keeps and gives back once the
+## mission is lost (`lost`), so a failure never ticks what was not reached.
+static func stage_list(rows: Array, names: Array, cur: int, lost: bool, missed := []) -> int:
+	for i in rows.size():
+		var mark := "·  "
+		var col: Color = C_DIM
+		if i == cur:
+			mark = "×  " if lost else "▶  "
+			col = C_BAD if lost else C_GOLD
+		elif i < cur:
+			var skipped: bool = i in missed
+			mark = "–  " if skipped else "✓  "
+			col = C_DIM if skipped else C_OK
+		var l: Label = rows[i]
+		l.text = mark + str(names[i])
+		l.add_theme_color_override("font_color", col)
+	return cur
+
+
 ## The button that pauses, for who has no Esc key.
 static func pause_btn() -> Button:
 	var b := Button.new()

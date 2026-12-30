@@ -144,7 +144,9 @@ branches add entries at the same place (`.gitattributes`).
   Mauro area, Swigert's words "Houston, we've had a problem here.", the circle around the Moon without landing, the
   cold (38 degrees Fahrenheit, condensation on the walls), noncritical systems off and power use cut to 1/5, the
   five-minute burn near the Moon to speed up the return, launch at 1:13 p.m. CST, and splashdown in the Pacific near
-  Samoa with USS Iwo Jima as recovery ship.
+  Samoa with USS Iwo Jima as recovery ship. On the cause, from the same page (checked 2026-12-29): the heaters'
+  thermostatic switches were not changed when their voltage was raised to 65 V DC; in a final test on the launch pad the
+  heaters stayed on for a long time and the heat degraded the wiring's insulation inside oxygen tank no. 2.
 - **S-apollo13-mailbox** NASA. Apollo 13 photograph *AS13-62-9004*: in the lunar module, hoses and the canister of the
   "mail box", the crew's carbon dioxide adapter (public domain). Full-size file in the Apollo Lunar Surface Journal
   (NASA History Office, hosted at apollojournals.org): https://apollojournals.org/alsj/a13/AS13-62-9004.jpg. Checked

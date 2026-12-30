@@ -22,7 +22,9 @@ var screen: Screen          ## The current screen.
 var screen_id := ""
 var launching := false      ## A launch is fading in: a second click on the launch button does nothing.
 ## The screens of a mission where Esc opens the pause card (scripts/screens/pause.gd) and stops time (issue #65).
-const PAUSABLE := ["design", "builder", "launch", "flight", "landing", "operation"]
+const PAUSABLE := ["design", "builder", "launch", "flight", "landing", "operation"] + STORY_MISSIONS
+## The story's missions: their pause card restarts them or leaves to where they were opened from (their `back`).
+const STORY_MISSIONS := ["apollo13", "sts61", "pathfinder", "lcross", "dart", "artemis1", "reentry"]
 
 
 func _ready() -> void:
@@ -159,6 +161,10 @@ func go(id: String, args := {}) -> void:
 	screen = _make(id, root_ui)
 	GameState.phase = id
 	screen.enter(args)
+	if id in STORY_MISSIONS and Kit.touch():   # a finger has no Esc key
+		var pause := Kit.pause_btn()
+		Kit.place(pause, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, Kit.MARGIN + 46, Kit.MARGIN + Kit.BTN_H)
+		screen.add_child(pause)
 	_cover_opening()
 
 

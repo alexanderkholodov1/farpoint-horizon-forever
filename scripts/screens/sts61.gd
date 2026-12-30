@@ -290,7 +290,6 @@ func _start_walk() -> void:
 	_said.clear()
 	_fill_toolbox()
 	clock_cap.text = tr("Spacewalk %d of 5") % (W.walk + 1) + "  ·  " + str(Wk.crew)
-	clock_note.text = tr("Its real length, %s, run %d times faster") % [_hm(float(Wk.minutes)), int(round(W.speed()))]
 	for i in walk_dots.size():
 		walk_dots[i].add_theme_color_override("font_color", Kit.C_OK if i < W.walk else (Kit.C_GOLD if i == W.walk else Kit.C_DIM))
 	_show_step()
@@ -410,7 +409,7 @@ func _pick(id: String) -> void:
 					tw.tween_property(pc, "position:x", pc.position.x + 8, 0.04)
 					tw.tween_property(pc, "position:x", pc.position.x - 8, 0.04)
 				tw.tween_property(pc, "position:x", pc.position.x, 0.04)
-			get_tree().create_timer(1.8).timeout.connect(func():
+			get_tree().create_timer(1.8, false).timeout.connect(func():
 				if is_inside_tree() and phase == "walks" and W.picked == "":
 					_show_step()
 					actors.killa.act = "float")
@@ -445,7 +444,7 @@ const PART_COLOURS := {"rsu": Color(0.85, 0.75, 0.4), "ecu": Color(0.6, 0.7, 0.8
 func _on_work_done(mistakes: int) -> void:
 	var grade := "perfect" if mistakes == 0 else ("good" if mistakes <= 2 else "late")
 	(ring as Instruments.TimingRing).grade(tr(grade.to_upper()), Kit.C_OK if grade == "perfect" else (Kit.C_ACCENT if grade == "good" else Kit.C_WARN))
-	get_tree().create_timer(0.5).timeout.connect(_apply_work.bind(grade))
+	get_tree().create_timer(0.5, false).timeout.connect(_apply_work.bind(grade))
 
 
 func _apply_work(grade: String) -> void:
@@ -573,6 +572,7 @@ func _lose() -> void:
 	var again := Kit.btn(tr("Try again  ·  Enter"), _retry, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.7).set_delay(0.6)
 	again.grab_focus()
 
@@ -759,6 +759,11 @@ func _again() -> void:
 	go("sts61", {"campaign": campaign, "then": then_scenes, "back": back})
 
 
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
+
+
 func _continue() -> void:
 	if not then_scenes.is_empty():
 		go("story", {"scenes": then_scenes, "back": back})
@@ -800,7 +805,8 @@ func process(delta: float) -> void:
 		"walks":
 			W.update(delta)
 			var left := W.real_minutes_left()
-			clock.text = _hm(left).replace(" h ", ":").replace(" min", "")
+			clock.text = _hm(left)   # hours and minutes said: "6:43" read as minutes and seconds (#4)
+			clock_note.text = tr("%d s of play left · its real length, %s, run %d times faster") % [int(ceil(W.left)), _hm(float(W.current_walk().minutes)), int(round(W.speed()))]
 			var col: Color = Kit.C_BAD if W.left <= 10.0 else (Kit.C_WARN if W.left <= 20.0 else Kit.C_GOLD)
 			clock.add_theme_color_override("font_color", col if W.left > 10.0 or int(_t * 4.0) % 2 == 0 else Kit.C_TEXT)
 			clock.pivot_offset = clock.size * 0.5
@@ -866,8 +872,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pick(keys[k - KEY_1])
 	elif phase == "walks" and k == KEY_SPACE and W.picked != "":
 		work.key_space()
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()

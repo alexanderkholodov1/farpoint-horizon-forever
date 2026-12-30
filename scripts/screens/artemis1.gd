@@ -116,6 +116,7 @@ var gauge_cap: Label
 var frame_box: Control
 var stage_rows: Array = []
 var stage_names: Array = []
+var stage_at := 0             ## The step in hand: where a lost mission failed.
 var photo_layer: Control
 var brief: Control
 var lose_layer: Control
@@ -1053,7 +1054,7 @@ func _snap_earth() -> void:
 	flash.color = Color(1, 1, 1, 0.6)
 	Kit.UiSound.play("snap")
 	_grade(earth_q)
-	get_tree().create_timer(1.0).timeout.connect(_start_far)
+	get_tree().create_timer(1.0, false).timeout.connect(_start_far)
 
 
 ## The far point: NASA's own picture from Orion, 268,563 miles from Earth.
@@ -1484,12 +1485,18 @@ func _lose(a: String, b: String) -> void:
 	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
 
 func _again() -> void:
 	go("artemis1", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -1699,12 +1706,11 @@ func _stages_ui() -> void:
 			cur = 1
 		"entry", "chutes":
 			cur = 2
+		"lost":
+			cur = stage_at
 		_:
 			cur = 3
-	for i in stage_rows.size():
-		var l: Label = stage_rows[i]
-		l.text = ("✓  " if i < cur else ("▶  " if i == cur else "·  ")) + stage_names[i]
-		l.add_theme_color_override("font_color", Kit.C_OK if i < cur else (Kit.C_GOLD if i == cur else Kit.C_DIM))
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost")
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -1737,8 +1743,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_drogue()
 	elif phase == "chutes" and k == KEY_2 and drogue_q >= 0.0 and main_q < 0.0:
 		_main()
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()
