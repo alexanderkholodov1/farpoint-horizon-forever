@@ -502,7 +502,7 @@ void fragment() {
 	iv.add_child(combo_lbl)
 	side_panel.visible = false
 	# what to do now, bottom left
-	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_ON_DARK, Kit.FONT_B, true)
+	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_TEXT, Kit.FONT_B, true)   # on a card: the appearance's text
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_panel = _card()

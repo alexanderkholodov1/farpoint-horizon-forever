@@ -123,6 +123,8 @@ func _build() -> void:
 	# a dark plate behind each line: orange and yellow text were lost against the bright sky and the Earth (#4)
 	for l in [hint_l, black_l]:
 		l.add_theme_stylebox_override("normal", Kit.flat(Color(0.0, 0.01, 0.04, 0.72), Color(1, 1, 1, 0.08), 10, 1, 14, 8))
+	hint_l.add_theme_color_override("font_color", Color(1.0, 0.72, 0.36))   # the plate is dark in both appearances
+	black_l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
 	if not Kit.compact:
 		hint_l.custom_minimum_size.x = 680
 		hint_l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

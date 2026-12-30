@@ -203,7 +203,7 @@ func _build_ui() -> void:
 	now_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	add_child(now_lbl)
 	# what to do now, at the bottom
-	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_ON_DARK, Kit.FONT_B, true)
+	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_TEXT, Kit.FONT_B, true)   # on a card: the appearance's text
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_panel = Kit.panel_box(12)
