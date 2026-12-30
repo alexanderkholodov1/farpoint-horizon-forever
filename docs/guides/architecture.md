@@ -200,4 +200,4 @@ data, 10 % reserve), which are our own game choices.
 - `GameState.trace()` prints `[SKH]` lines at startup: the steps that found that crash. They cost nothing and can stay.
 - Rendering features in use that matter when debugging a crash: `Environment` glow (`space_builder.gd`), a `DirectionalLight3D` with shadows (`world.gd`), transparent clouds and atmosphere shaders, a star-loop sky shader (`assets/shaders/sky.gdshader`), and `CPUParticles3D` flames.
 - Godot 4.5.1 and 4.7.1 on Linux, and 4.7.2 Steam on Windows (Alexander's laptop), are the versions on which the project has run.
-- The game log is at `%APPDATA%\Godot\app_userdata\SK Horizon - Mission Architect\logs\godot.log`.
+- The game log is at `%APPDATA%\Godot\app_userdata\Farpoint HORIZON\logs\godot.log`.
