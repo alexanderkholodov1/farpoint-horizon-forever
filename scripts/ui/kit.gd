@@ -183,6 +183,27 @@ static func title_x(x := MARGIN) -> int:
 	return x + 58 if touch() and not compact else x
 
 
+## The sources give speeds in mph and heights in feet: English shows them as they are, Spanish reads metric, each with
+## its unit and the language's thousands mark.
+static func metric() -> bool:
+	return TranslationServer.get_locale().begins_with("es")
+
+
+static func thousands(x: float) -> String:
+	var s := str(roundi(absf(x)))
+	for i in range(s.length() - 3, 0, -3):
+		s = s.insert(i, "." if metric() else ",")
+	return ("-" if x < -0.5 else "") + s
+
+
+static func mph(v: float) -> String:
+	return "%s km/h" % thousands(v * 1.609344) if metric() else "%s mph" % thousands(v)
+
+
+static func feet(v: float) -> String:
+	return "%s m" % thousands(v * 0.3048) if metric() else "%s ft" % thousands(v)
+
+
 ## A button's text without the key that also presses it ("Continue  ·  Enter"), for a finger; as it is, for a keyboard.
 static func no_key(text: String) -> String:
 	if not touch():

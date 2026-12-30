@@ -142,14 +142,14 @@ func _texts() -> void:
 	if R.phase == "plasma":
 		hint_l.text = Kit.by_hand(tr("Keep the arrow inside the bright band: W or ▲ makes it shallower, S or ▼ steeper."), tr("Keep the arrow inside the bright band: ▲ makes it shallower, ▼ steeper."))
 		var side: String = R.off_side()
-		big_l.text = "%s mph" % _num(R.speed_mph())
+		big_l.text = Kit.mph(R.speed_mph())
 		info_l.text = tr("Angle %.1f°.") % R.angle + " " + (tr("Too steep: the heat shield is overheating!") if side == "steep" else (tr("Too shallow: the capsule could skip off the air!") if side == "shallow" else tr("In the corridor. Good.")))
 		black_l.text = (tr("RADIO BLACKOUT · the glowing air blocks the radio.") + " " + tr(str(R.D.blackout_note))) if R.blackout() else ""
 	else:
 		var next_ft: float = float(R.D.drogue_ft) if R.drogue_err < 0.0 else float(R.D.main_ft)
-		hint_l.text = tr("Open the parachutes on their marks: 1 for the drogues at %s ft, 2 for the mains at %s ft.") % [_num(float(R.D.drogue_ft)), _num(float(R.D.main_ft))]
-		big_l.text = "%s ft" % _num(R.height_ft)
-		info_l.text = tr("Next mark: %s ft.") % _num(next_ft) if R.main_err < 0.0 else tr("Under three main parachutes. Splashdown coming.")
+		hint_l.text = tr("Open the parachutes on their marks: 1 for the drogues at %s, 2 for the mains at %s.") % [Kit.feet(float(R.D.drogue_ft)), Kit.feet(float(R.D.main_ft))]
+		big_l.text = Kit.feet(R.height_ft)
+		info_l.text = tr("Next mark: %s.") % Kit.feet(next_ft) if R.main_err < 0.0 else tr("Under three main parachutes. Splashdown coming.")
 		black_l.text = ""
 		pad.get_parent().visible = false
 		chute_btn.visible = R.main_err < 0.0
@@ -161,7 +161,7 @@ func _chute() -> void:
 	if what != "":
 		Kit.UiSound.play("select")
 		var err: float = R.drogue_err if what == "drogue" else R.main_err
-		Kit.toast(self, (tr("Drogues out!") if what == "drogue" else tr("Mains out!")) + "  " + (tr("Right on the mark.") if err < 800.0 else tr("%s ft off the mark.") % _num(err)), Kit.C_OK if err < 800.0 else Kit.C_GOLD, 1.6, 170.0)
+		Kit.toast(self, (tr("Drogues out!") if what == "drogue" else tr("Mains out!")) + "  " + (tr("Right on the mark.") if err < 800.0 else tr("%s off the mark.") % Kit.feet(err)), Kit.C_OK if err < 800.0 else Kit.C_GOLD, 1.6, 170.0)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -183,7 +183,7 @@ func _finish() -> void:
 	done_card = v.get_parent().get_parent()
 	v.add_child(Kit.lbl("★".repeat(n) + "☆".repeat(3 - n), 40, Kit.C_GOLD, Kit.FONT_B))
 	v.add_child(Kit.lbl(tr(str(R.D.down_in)) % [str(R.D.craft), tr(str(R.D.date))], Kit.T_BODY, Kit.C_TEXT, Kit.FONT_R, true))
-	v.add_child(Kit.lbl(tr("In the corridor %d %% of the time · drogues %s ft off · mains %s ft off.") % [roundi(R.corridor_quality() * 100.0), _num(R.drogue_err), _num(R.main_err)], Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
+	v.add_child(Kit.lbl(tr("In the corridor %d %% of the time · drogues %s off · mains %s off.") % [roundi(R.corridor_quality() * 100.0), Kit.feet(R.drogue_err), Kit.feet(R.main_err)], Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	v.add_child(Kit.lbl(tr(str(R.D.simplified)) + " " + tr(str(R.D.sources_line)), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	var row := Kit.hbox(Kit.GAP)
 	v.add_child(row)
@@ -201,11 +201,6 @@ func _continue() -> void:
 		go("story", {"scenes": then_scenes, "back": back})
 	else:
 		go(back)
-
-
-func _num(x: float) -> String:
-	var v := roundi(x)
-	return "%d,%03d" % [v / 1000, v % 1000] if v >= 1000 else str(v)
 
 
 ## The capsule, blunt heat shield first, tilted by its angle, inside the plasma's glow and its trailing streaks, over

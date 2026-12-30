@@ -996,7 +996,7 @@ func _flyby(delta: float) -> void:
 	(gauge as Gauge).value = speed
 	(gauge as Gauge).target = float(F.after_mph)
 	(gauge as Gauge).band = float(F.band_mph)
-	clock_sub.text = tr("%s mph · 81 miles above the Moon") % _num(speed)
+	clock_sub.text = tr("%s · 81 miles above the Moon") % Kit.mph(speed)
 	if burn_q < 0.0 and phase_t > 2.5:
 		now_lbl.text = Kit.by_hand(tr("HOLD SPACE: BURN!"), tr("HOLD BURN!")) if speed < float(F.after_mph) - float(F.band_mph) else tr("LET GO!")
 		now_lbl.add_theme_color_override("font_color", Kit.C_GOLD if speed < float(F.after_mph) - float(F.band_mph) else Kit.C_OK)
@@ -1004,7 +1004,7 @@ func _flyby(delta: float) -> void:
 		burn_q = Fl.burn_quality(speed)
 		_grade(burn_q)
 		now_lbl.text = ""
-		_say("Rumi", tr("%s mph. The real burn: 2,128 to 5,102.") % _num(speed))
+		_say("Rumi", tr("%s. The real burn: 2,128 to 5,102 mph.") % Kit.mph(speed))
 	if speed > float(F.after_mph) + float(F.band_mph) * 2.5 and burn_q < 0.0:
 		burn_q = 0.0
 		_grade(0.0)
@@ -1576,13 +1576,6 @@ func _show_result() -> void:
 	go_on.grab_focus()
 
 
-func _num(x: float) -> String:
-	var s := str(int(round(x)))
-	if s.length() > 3:
-		s = s.substr(0, s.length() - 3) + "," + s.substr(s.length() - 3)
-	return s
-
-
 # ===================================================================================== EVERY FRAME
 func process(delta: float) -> void:
 	_t += delta
@@ -1809,7 +1802,7 @@ class Gauge extends Control:
 				hi = 6000.0
 				g0 = target - band
 				g1 = target + band
-				text = "%d mph" % int(value)
+				text = Kit.mph(value)
 			"corridor":
 				lo = -12.0
 				hi = -1.0
