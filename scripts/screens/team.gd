@@ -59,7 +59,7 @@ func _steps_of(st: String) -> String:
 	var t: Array = []
 	for s in GameData.STEPS:
 		if s.role == st:
-			t.append(s.title)
+			t.append(tr(s.title))
 	return " · ".join(PackedStringArray(t))
 
 
