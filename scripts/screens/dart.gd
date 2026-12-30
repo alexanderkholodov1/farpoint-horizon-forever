@@ -16,6 +16,7 @@ const Approach := preload("res://scripts/missions/dart/approach.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const Space := preload("res://scripts/world/space_builder.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const DIDYMOS_AT := Vector3(-0.95, 0.25, -0.7)   ## Didymos from Dimorphos (km): 1.2 km apart, ours.
 const CAM_FOV := 1.0           ## Godot's narrowest camera; DRACO's 0.29 degrees is kept by bringing the eye closer.
 
@@ -31,6 +32,7 @@ var _t := 0.0
 var t := 0.0                   ## Seconds to impact (negative before it).
 var pick := 0                  ## 0 Didymos, 1 Dimorphos (the one the selection ring is on).
 var lock_q := 0.0
+var locked_at := {}             ## DART's time and drift when Dimorphos was locked: where a retry of the steering starts (#30).
 var photo_cm := -1.0
 var photo_tex: ImageTexture
 var pulse_cool := 0.0
@@ -81,6 +83,7 @@ var curve_view: Control
 var measure_lbl: Label
 var brief: Control
 var lose_layer: Control
+var lost_at := {}               ## The stage that failed and what it needs to start again there (#30); {} for none.
 
 
 func enter(args: Dictionary) -> void:
@@ -96,9 +99,26 @@ func enter(args: Dictionary) -> void:
 	_build_ui()
 	t = float(A.P.start_s)
 	_say("Wayra", tr("Four hours out. DRACO is on. Find the little moon."))
-	_show_brief()
+	var resume: Dictionary = args.get("resume", {})
+	if resume.get("stage", "") == "steer":
+		_resume_steer(resume)
+	else:
+		_show_brief()
 	_phone_layout()
 	TouchKeys.attach(self)
+
+
+## Try again from the steering (#30): Dimorphos is locked, at the same moment and with the same drift as before; the
+## steering, the last picture and the measure are played again (they all make the result).
+func _resume_steer(r: Dictionary) -> void:
+	t = float(r.t)
+	A.offset = Vector2(float(r.ox), float(r.oy))
+	A.vel = Vector2(float(r.vx), float(r.vy))
+	pick = 1
+	_said_split = true
+	_locked()
+	var back_in := RetryHints.resumed("dart")
+	_say(back_in.who, back_in.text)
 
 
 func exit() -> void:
@@ -370,9 +390,15 @@ func _lock() -> void:
 		_pop(tr("Still one dot. Wait for it to split."), Kit.C_BAD)
 		return
 	if pick == 0:
-		_lose(tr(T.big), tr(T.big_sub))
+		_lose(tr(T.big), tr(T.big_sub), RetryHints.fail("dart", "lock", "pick"))
 		return
+	RetryHints.passed("dart", "lock")
+	_locked()
+
+
+func _locked() -> void:
 	lock_q = 1.0
+	locked_at = {"stage": "steer", "t": t, "ox": A.offset.x, "oy": A.offset.y, "vx": A.vel.x, "vy": A.vel.y}
 	now_lbl.text = ""
 	phase = "steer"
 	phase_t = 0.0
@@ -457,8 +483,9 @@ func _impact() -> void:
 	now_lbl.text = ""
 	thump.play()
 	if not A.hits(0.0):
-		_lose(tr(T.miss), tr(T.miss_sub) + "\n" + tr("Missed by %d m.") % int(A.miss(0.0).length()))
+		_lose(tr(T.miss), tr(T.miss_sub) + "\n" + tr("Missed by %d m.") % int(A.miss(0.0).length()), RetryHints.fail("dart", "steer"), locked_at)
 		return
+	RetryHints.passed("dart", "steer")
 	scope_panel.visible = false
 	cross.visible = false
 	hint.text = ""
@@ -596,8 +623,11 @@ func _score() -> float:
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason. `at`: the stage to start again
+## from (#30), {} when the mission starts again from the top.
+func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	phase = "lost"
+	lost_at = at
 	phase_t = 0.0
 	Kit.UiSound.play("error")
 	hint.text = ""
@@ -624,18 +654,32 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
+	var again := Kit.btn(tr("Try this stage again  ·  Enter") if not at.is_empty() else tr("Try again  ·  Enter"), _again_here, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	if not at.is_empty():
+		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
 
+## The whole mission again, from the briefing.
 func _again() -> void:
 	go("dart", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## Again from the stage that failed (#30), or from the top when it was the first.
+func _again_here() -> void:
+	if lost_at.is_empty():
+		_again()
+		return
+	go("dart", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
 
 
 func _continue() -> void:
@@ -652,9 +696,10 @@ func _show_result() -> void:
 	hint.text = ""
 	var total := _score()
 	if total < float(A.D.score.need):
-		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)])
+		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)], RetryHints.fail("dart", "measure"), locked_at)
 		result_shown = false
 		return
+	RetryHints.passed("dart", "measure")
 	var shade := ColorRect.new()
 	shade.color = Kit.C_SHADE
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -734,7 +779,7 @@ func process(delta: float) -> void:
 			t += delta * sp
 			A.update(delta * sp, t)
 			if t >= float(A.P.real_s):
-				_lose(tr("No lock."), tr("DART needs its target in time. Try again."))
+				_lose(tr("No lock."), tr("DART needs its target in time. Try again."), RetryHints.fail("dart", "lock"))
 		"steer":
 			sp = float(A.P.steer_fast) if t < -120.0 else (6.0 if t < float(A.P.real_s) else 1.0)
 			# the last seconds: the rock fills the view, the craft shakes
@@ -851,7 +896,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			return
 	elif phase == "lost":
-		if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_R:
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			_again_here()
+		elif k == KEY_R:
 			_again()
 		else:
 			return

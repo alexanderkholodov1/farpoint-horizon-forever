@@ -18,6 +18,7 @@ const CuyActor := preload("res://scripts/story/cuy_actor.gd")
 const Instruments := preload("res://scripts/flight/instruments.gd")
 const WorkPanel := preload("res://scripts/missions/sts61/work_panel.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const RING_PERIOD := 1.4
 const TOOLBOX := 6
 const FOCUS := """
@@ -453,6 +454,7 @@ func _apply_work(grade: String) -> void:
 	work_box.visible = false
 	toolbox_panel.visible = true
 	var id := W.picked
+	RetryHints.passed("sts61", _step_key())
 	var r := W.press(grade)
 	_fit(id)
 	match r:
@@ -477,6 +479,7 @@ func _press() -> void:
 	(ring as Instruments.TimingRing).grade(tr(grade.to_upper()), col)
 	Kit.UiSound.play("snap")
 	var id := W.picked
+	RetryHints.passed("sts61", _step_key())
 	var r := W.press(grade)
 	_fit(id)
 	match r:
@@ -525,10 +528,13 @@ func _walk_done(all: bool) -> void:
 
 
 var lose_layer: Control
+var hint := {}                 ## The cuy's hint after this step failed again (#28), said again on the radio on the next try.
 
 
 ## Out of time: the screen goes dark and red, the crew slump, and the spacewalk is tried again.
 func _lose() -> void:
+	# a hint from a cuy when this step ran out of time before (#28): on the job in hand, or on finding the part
+	hint = RetryHints.fail("sts61", _step_key(), str(W.current().get("do", "drag")) if W.picked != "" else "pick")
 	phase = "lost"
 	phase_t = 0.0
 	Kit.UiSound.play("error", 0.0)
@@ -558,6 +564,9 @@ func _lose() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.custom_minimum_size.x = 900
 	v.add_child(sub)
+	var plate := RetryHints.plate(hint)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
@@ -566,6 +575,11 @@ func _lose() -> void:
 	row.add_child(again)
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.7).set_delay(0.6)
 	again.grab_focus()
+
+
+## The step being done, for the hints' count: its spacewalk and its place in it.
+func _step_key() -> String:
+	return "walk%d.%d" % [W.walk, W.step]
 
 
 func _retry() -> void:
@@ -579,6 +593,8 @@ func _retry() -> void:
 		actors[k].set_mood("determined")
 		actors[k].act = "float"
 	_start_walk()
+	if not hint.is_empty():
+		houston.text = str(hint.who) + ": " + str(hint.text)
 
 
 # ===================================================================================== THE FIRST IMAGE
