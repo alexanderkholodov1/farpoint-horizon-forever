@@ -1375,13 +1375,13 @@ class MapView extends Control:
 		var k := s / float(I.A.map_px)
 		var c: Vector2 = o + I.km_to_px(I.cabeus) * k
 		var r: float = I.cabeus_r / I.km_px * k
-		draw_arc(c, r, 0, TAU, 64, Kit.C_ACCENT, 2.0)
-		draw_string(Kit.FONT_B, c + Vector2(-r, -r - 8), TranslationServer.translate("Cabeus  ·  100 km"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_ACCENT)
+		draw_arc(c, r, 0, TAU, 64, Kit.D_BLUE, 2.0)
+		draw_string(Kit.FONT_B, c + Vector2(-r, -r - 8), TranslationServer.translate("Cabeus  ·  100 km"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_BLUE)
 		if not Kit.compact:   # the small map has room for the two names that matter
-			draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
-		draw_circle(o + Vector2(s, s) * 0.5, 3.0, Kit.C_DIM)
+			draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_DIM)
+		draw_circle(o + Vector2(s, s) * 0.5, 3.0, Kit.D_DIM)
 		var p: Vector2 = o + I.km_to_px(I.point) * k
-		var col: Color = Kit.C_OK if I.verdict() == "in" else Kit.C_BAD
+		var col: Color = Kit.D_OK if I.verdict() == "in" else Kit.D_BAD
 		var pulse := 1.0 + 0.15 * sin(Time.get_ticks_msec() * 0.008)
 		draw_arc(p, 10.0 * pulse, 0, TAU, 24, col, 2.5)
 		draw_arc(p, 18.0 * pulse, 0, TAU, 24, Color(col, 0.35), 1.5)

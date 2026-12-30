@@ -145,8 +145,8 @@ func _build_ui() -> void:
 	add_child(head)
 	var over := Kit.caps(tr("Mission 3 · Mars Pathfinder · July 4, 1997"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
-	head.add_child(over)
-	head.add_child(Kit.over_scene(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)))
+	head.add_child(Kit.legible(over, 1.4))
+	head.add_child(Kit.legible(Kit.over_scene(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)), 1.4))   # the Martian sky is pale
 	# height and speed, big, top middle
 	var cp := Kit.panel_box(Kit.PAD)
 	clock_card = cp
@@ -843,16 +843,16 @@ class Ladder extends Control:
 		# a log-like scale so the low marks have room
 		var ypos := func(m: float) -> float: return y0 + h * (1.0 - sqrt(clampf(m, 0.0, top) / top))
 		draw_line(Vector2(60, y0), Vector2(60, y0 + h), Color(0.6, 0.65, 0.75), 2.0)
-		for mark in [[float(L.D.descent.rocket_alt), TranslationServer.translate("Rockets"), Kit.C_GOLD], [float(L.D.descent.cut_alt), TranslationServer.translate("Cut"), Kit.C_ACCENT]]:
+		for mark in [[float(L.D.descent.rocket_alt), TranslationServer.translate("Rockets"), Kit.D_GOLD], [float(L.D.descent.cut_alt), TranslationServer.translate("Cut"), Kit.D_BLUE]]:
 			var y: float = ypos.call(mark[0])
 			draw_line(Vector2(40, y), Vector2(size.x - 10, y), mark[2], 2.0)
 			draw_string(Kit.FONT_B, Vector2(70, y - 4), "%s  %s m" % [mark[1], str(mark[0])], HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, mark[2])
 		var yy: float = ypos.call(L.alt)
-		draw_colored_polygon(PackedVector2Array([Vector2(48, yy), Vector2(30, yy - 9), Vector2(30, yy + 9)]), Kit.C_TEXT)
-		draw_string(Kit.FONT_B, Vector2(10, 22), TranslationServer.translate("Height"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
+		draw_colored_polygon(PackedVector2Array([Vector2(48, yy), Vector2(30, yy - 9), Vector2(30, yy + 9)]), Kit.C_ON_DARK)
+		draw_string(Kit.FONT_B, Vector2(10, 22), TranslationServer.translate("Height"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_DIM)
 		# the swing
 		var sc := Vector2(size.x - 50, size.y - 22)
-		draw_string(Kit.FONT_B, Vector2(10, size.y - 10) if Kit.compact else Vector2(size.x - 100, size.y - 54), TranslationServer.translate("Swing"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
+		draw_string(Kit.FONT_B, Vector2(10, size.y - 10) if Kit.compact else Vector2(size.x - 100, size.y - 54), TranslationServer.translate("Swing"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_DIM)
 		var a: float = L.swing
 		draw_line(sc - Vector2(0, 26), sc - Vector2(0, 26) + Vector2(sin(a), cos(a)) * 26.0, Kit.C_BAD if absf(a) > 0.17 else Kit.C_OK, 4.0)
 

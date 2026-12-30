@@ -866,7 +866,7 @@ func process(delta: float) -> void:
 			var label := "Didymos" if k == 0 and res else ("Dimorphos" if k == 1 else "Didymos · Dimorphos")
 			var sel: bool = phase == "find" and res and pick == k
 			if size_px < 60.0 or sel:
-				tg.items.append([sp2, label, Kit.C_GOLD if sel else Kit.C_ACCENT, sel, size_px, k == 0 and res])
+				tg.items.append([sp2, label, Kit.D_GOLD if sel else Kit.D_BLUE, sel, size_px, k == 0 and res])
 	tg.queue_redraw()
 	(scope as Scope).t = t
 	draco.visible = phase in ["find", "steer"] and not Kit.compact

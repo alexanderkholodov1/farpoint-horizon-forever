@@ -40,6 +40,11 @@ static var C_DIM := Color(0.66, 0.72, 0.82)
 static var C_TEXT := Color(0.94, 0.96, 1.0)
 static var C_LINE := Color(0.6, 0.75, 1.0, 0.16)      ## Hairlines: borders, dividers, empty bars.
 static var C_SHADE := Color(0.0, 0.01, 0.03, 0.55)    ## Behind an overlay.
+const D_BLUE := Color(0.47, 0.72, 1.0)                 ## On a map, a scope or a gauge that is dark in both appearances:
+const D_GOLD := Color(1.0, 0.66, 0.26)                 ## the dark appearance's blue, gold and dim.
+const D_DIM := Color(0.66, 0.72, 0.82)
+const D_OK := Color(0.62, 0.9, 1.0)
+const D_BAD := Color(1.0, 0.45, 0.4)
 const C_ON_DARK := Color(0.96, 0.97, 1.0)             ## Text drawn straight on the 3D scene (space, sky).
 const FROST := preload("res://assets/shaders/ui_frost.gdshader")
 
