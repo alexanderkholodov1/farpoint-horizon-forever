@@ -103,6 +103,7 @@ func _build() -> void:
 	var pad_box := Kit.panel_box(8)   # touch controls for the angle (phones), on a card so they read over the clouds
 	if Kit.compact:
 		Kit.place(pad_box, 1, 1, 1, 1, -310, -72, -14, -10)
+		pad_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # longer words widen it to the left, not off screen
 	else:
 		Kit.place(pad_box, 0, 1, 0, 1, 40, -100, 380, -26)
 	add_child(pad_box)
