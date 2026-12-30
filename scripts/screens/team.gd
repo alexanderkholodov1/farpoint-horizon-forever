@@ -69,7 +69,7 @@ func _show_home() -> void:
 	var opts := [
 		[tr("Solo"), tr("You take one station. Three cuyes take the others and work with you."), "solo", Kit.C_GOLD],
 		[tr("Same screen"), tr("Two to four people on one computer, passing the screen. Free stations get their cuy."), "same", null],
-		[tr("Online"), tr("Create a room, share its code, and up to four friends join from their own browsers."), "online", null]]
+		[tr("Online"), tr("Create a room, share its code, and up to three friends join from their own browsers."), "online", null]]
 	for o in opts:
 		var b := Kit.btn(o[0], func(): go("team", {"view": o[2]}), 22, 640)
 		if o[3] != null:   # one main action: playing alone, the quickest way in

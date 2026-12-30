@@ -205,6 +205,7 @@ func _show(i: int) -> void:
 		toast(n[0], n[1], 3.5)
 	later = []
 	if not room.can_edit(STEP.role):
+		picks = []   # the number keys choose nothing either: this is someone else's station
 		left_box.modulate.a = 0.6
 		for c in left_box.find_children("*", "Control", true, false):
 			if c is Button:

@@ -197,7 +197,7 @@ func _preset(pid: String) -> void:
 
 func _use() -> void:
 	if not _complete():
-		toast(tr("Finish the steps first: %s.") % tr(_order()[at][2]), Kit.C_WARN)
+		toast(tr("Finish the steps first: %s.") % tr(_order()[at][1]), Kit.C_WARN)
 		return
 	RocketDesign.current = design.copy()
 	mission.launcher = RocketDesign.CUSTOM
