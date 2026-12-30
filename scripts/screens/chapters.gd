@@ -71,24 +71,25 @@ func enter(_args: Dictionary) -> void:
 		bar.add_child(Kit.accent_btn(Kit.btn(tr("▶  Continue: %s") % tr(chapters[next].name) + "  ·  Enter", _continue_story, Kit.T_BODY), Kit.C_GOLD))
 
 
-## The first chapter not finished yet, in the story's order, once at least one is finished; -1 before the first and
+## The first chapter not finished yet, in the story's order, once at least one mission is done; -1 before the first and
 ## after the last, when the whole story is what there is to play.
 func next_chapter() -> int:
 	var first := -1
-	var done := 0
+	var any := false
 	for i in chapters.size():
-		if Progress.stars(chapters[i].id) >= 0:
-			done += 1
-		elif first < 0:
+		var id: String = chapters[i].id
+		var has_stars := Progress.stars(id) >= 0
+		any = any or has_stars
+		if first < 0 and (not has_stars or Progress.unfinished(id)):
 			first = i
-	return first if done > 0 else -1
+	return first if any else -1
 
 
 ## The story from the next chapter to its end.
 func _continue_story() -> void:
 	Kit.UiSound.play("click")
 	var from := next_chapter()
-	var list := ["prologue"] if from == 0 else []
+	var list := ["prologue"] if from == 0 and Progress.stars(chapters[0].id) < 0 else []
 	for i in range(from, chapters.size()):
 		list.append(chapters[i].id)
 	go("story", {"scenes": Story.story(list), "back": "chapters"})

@@ -5,6 +5,7 @@ extends "res://scripts/screens/screen.gd"
 ##   go("reentry", {"craft": "apollo13", "then": [...scenes], "back": "chapters"})
 
 const Reentry := preload("res://scripts/flight/reentry.gd")
+const Progress := preload("res://scripts/story/campaign_progress.gd")
 const Scene3D := preload("res://scripts/flight/flight_scene.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const EARTH_R := 6000.0                ## The globe under the plasma, scene units (as the launch's horizon).
@@ -178,6 +179,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _finish() -> void:
 	Kit.UiSound.play("notify")
+	Progress.set_unfinished(craft, false)   # Apollo 13 is finished once Odyssey is down
 	var n: int = R.stars()
 	var v := Kit.overlay(self, tr("Splashdown!"), 620.0, 360.0, func(): _continue())
 	done_card = v.get_parent().get_parent()

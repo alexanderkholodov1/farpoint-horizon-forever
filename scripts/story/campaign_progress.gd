@@ -37,6 +37,21 @@ static func stars(id: String) -> int:
 	return int(_cfg().get_value("stars", id, -1))
 
 
+## A chapter whose mission is done but whose ending was not reached yet (Apollo 13's re-entry comes after the stars):
+## "Continue" offers it again. A save without the mark counts as finished.
+static func set_unfinished(id: String, yes: bool) -> void:
+	var c := _cfg()
+	if yes:
+		c.set_value("unfinished", id, true)
+	elif c.has_section_key("unfinished", id):
+		c.erase_section_key("unfinished", id)
+	c.save(PATH)
+
+
+static func unfinished(id: String) -> bool:
+	return bool(_cfg().get_value("unfinished", id, false))
+
+
 static func count() -> int:
 	var n := 0
 	for m in MISSIONS:
