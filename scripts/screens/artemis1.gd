@@ -1657,6 +1657,7 @@ func process(delta: float) -> void:
 				if hud and is_instance_valid(hud):
 					hud.queue_free()
 					hud = null
+					_story_panels(true)
 				_cabin_beat([["inti", "cheer", "happy", tr("Orbit! Did you feel that? I felt that in my whiskers.")],
 						["rumi", "work", "pleased", tr("Upper stage healthy. In ninety minutes it fires again, and we leave the Earth.")],
 						["killa", "point", "happy", tr("Next stop: the far side of the Moon. Nobody has seen it from this seat.")]],
