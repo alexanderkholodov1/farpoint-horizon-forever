@@ -383,7 +383,7 @@ void fragment() {
 	var over := Kit.caps(tr("Mission 4 · LCROSS · October 9, 2009"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
 	head.add_child(over)
-	head_title = Kit.lbl(tr("Aim at Cabeus"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)
+	head_title = Kit.over_scene(Kit.lbl(tr("Aim at Cabeus"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	head.add_child(head_title)
 	# the clock, top middle
 	var cp := Kit.panel_box(Kit.PAD)

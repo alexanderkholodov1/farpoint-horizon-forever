@@ -232,7 +232,7 @@ func _build_ui() -> void:
 	var over := Kit.caps(tr("Mission 1 · Apollo 13 · April 1970"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.75))
 	head.add_child(over)
-	head.add_child(Kit.lbl(tr("Square peg, round hole"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
+	head.add_child(Kit.over_scene(Kit.lbl(tr("Square peg, round hole"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)))
 	# left: the gauge
 	var gp := Kit.panel_box(Kit.PAD)
 	Kit.place(gp, 0, 0, 0, 1, Kit.MARGIN, 150, Kit.MARGIN + 190, -230)

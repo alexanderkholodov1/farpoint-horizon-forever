@@ -235,6 +235,13 @@ static func said(label: Label) -> void:
 		f.stamp += 1
 
 
+## A gold title drawn straight on the 3D scene: space and sky are the same in both appearances, so it keeps the
+## bright gold (lbl() would darken it for the light appearance's pale cards).
+static func over_scene(l: Label) -> Label:
+	l.add_theme_color_override("font_color", C_GOLD)
+	return l
+
+
 ## A button's text without the key that also presses it ("Continue  ·  Enter"), for a finger; as it is, for a keyboard.
 static func no_key(text: String) -> String:
 	if not touch():

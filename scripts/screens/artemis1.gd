@@ -547,7 +547,7 @@ func _build_ui() -> void:
 	var over := Kit.caps(tr("Mission 6 · Artemis I · November 16, 2022"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
 	head.add_child(over)
-	head_title = Kit.lbl(tr("Everything we learned"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)
+	head_title = Kit.over_scene(Kit.lbl(tr("Everything we learned"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	head.add_child(head_title)
 	var stp := _card()
 	Kit.place(stp, 0, 0, 0, 0, Kit.MARGIN, 120, Kit.MARGIN + 10, 130)

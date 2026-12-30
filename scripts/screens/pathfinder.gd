@@ -146,7 +146,7 @@ func _build_ui() -> void:
 	var over := Kit.caps(tr("Mission 3 · Mars Pathfinder · July 4, 1997"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
 	head.add_child(over)
-	head.add_child(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
+	head.add_child(Kit.over_scene(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)))
 	# height and speed, big, top middle
 	var cp := Kit.panel_box(Kit.PAD)
 	clock_card = cp

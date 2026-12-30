@@ -215,7 +215,7 @@ void fragment() {
 	var over := Kit.caps(tr("Mission 5 · DART · September 26, 2022"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
 	head.add_child(over)
-	head_title = Kit.lbl(tr("Push an asteroid"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)
+	head_title = Kit.over_scene(Kit.lbl(tr("Push an asteroid"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	head.add_child(head_title)
 	# the stages, left
 	var stp := _card()
