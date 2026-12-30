@@ -206,12 +206,15 @@ func _show(i: int) -> void:
 	later = []
 	if not room.can_edit(STEP.role):
 		picks = []   # the number keys choose nothing either: this is someone else's station
-		left_box.modulate.a = 0.6
-		for c in left_box.find_children("*", "Control", true, false):
-			if c is Button:
-				c.disabled = true
-			elif c is PanelContainer:
-				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for top in left_box.get_children():
+			if top.has_meta("signoff"):
+				continue   # signing is each station's own, on the pilot's review too: _fill_signoff says who may
+			top.modulate.a = 0.6
+			for c in [top] + top.find_children("*", "Control", true, false):
+				if c is Button:
+					c.disabled = true
+				elif c is PanelContainer:
+					c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## The first question: the extra goals when this mission offers any, else the orbit.
@@ -760,6 +763,7 @@ func _fill_signoff(r: Dictionary) -> void:
 		var R: Dictionary = GameData.ROLES[role]
 		var ok: bool = r.goals[role]
 		var pc := Kit.tile(R.color, 10.0, 8.0)
+		pc.set_meta("signoff", true)
 		var h := Kit.hbox(8)
 		pc.add_child(h)
 		var v := Kit.vbox(1)
@@ -772,6 +776,7 @@ func _fill_signoff(r: Dictionary) -> void:
 			room.sign(role, not GameState.approvals.get(role, false))
 			_show(q), Kit.T_SMALL)
 		b.disabled = not room.can_edit(role) or room.is_bot(role)
+		b.set_meta("signs", role)
 		if approved:
 			Kit.accent_btn(b, Kit.C_OK)
 		h.add_child(b)
