@@ -119,6 +119,12 @@ func _build() -> void:
 	Kit.place(black_l, 0.5, 1, 0.5, 1, -360, -150, 360, -96)
 	add_child(black_l)
 	Kit.legible(black_l, 1.6)
+	# a dark plate behind each line: orange and yellow text were lost against the bright sky and the Earth (#4)
+	for l in [hint_l, black_l]:
+		l.add_theme_stylebox_override("normal", Kit.flat(Color(0.0, 0.01, 0.04, 0.72), Color(1, 1, 1, 0.08), 10, 1, 14, 8))
+	if not Kit.compact:
+		hint_l.custom_minimum_size.x = 680
+		hint_l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	Kit.UiSound.play("notify")
 
 
@@ -140,6 +146,11 @@ func process(delta: float) -> void:
 
 
 func _texts() -> void:
+	_say_texts()
+	black_l.visible = black_l.text != ""   # no empty plate
+
+
+func _say_texts() -> void:
 	if R.phase == "plasma":
 		hint_l.text = Kit.by_hand(tr("Keep the arrow inside the bright band: W or ▲ makes it shallower, S or ▼ steeper."), tr("Keep the arrow inside the bright band: ▲ makes it shallower, ▼ steeper."))
 		var side: String = R.off_side()
