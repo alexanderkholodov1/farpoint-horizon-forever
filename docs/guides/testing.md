@@ -23,6 +23,7 @@ test here was broken once on purpose to see it fail (issue #2).
 | `crew.gd`, `room.gd` | The bots' designs launch in every scenario; the room's protocol and who may edit each station |
 | `apollo13.gd`, `artemis1.gd`, `sts61.gd`, `pathfinder.gd`, `lcross.gd`, `dart.gd`, `reentry.gd` | Each story mission's rules, and the cross-checks of NASA's numbers that do not just repeat the data |
 | `story.gd` | Every scene of `data/story/` plays through and its speakers are in the cast |
+| `sls_climb.gd` | Artemis I's climb empties the boosters and the core stage at NASA's times and then reaches orbit |
 | `data.gd` | Every cited source exists, every player-facing text has a real Spanish version, every reference between catalogs exists |
 | `ground.gd`, `space_weather.gd` | Ground control's astronomy and mini-games; the solar storms on 400 random designs |
 | `sources.gd`, `credits.gd` | Every source cited in code or data is listed in `docs/sources.md`, and every source is in the credits |

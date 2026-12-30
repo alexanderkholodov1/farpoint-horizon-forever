@@ -752,13 +752,15 @@ func _ignite() -> void:
 	hint.text = ""
 
 
-## The climb, flown as in the game's own launches: the physics of scripts/flight/ascent.gd (a heavy launcher with its
-## boosters, Orion on top), the pilot's panel of scripts/flight/flight_hud.gd: lean with the arrows to keep the needle
+## The climb, flown as in the game's own launches: the physics of scripts/flight/ascent.gd (SLS with its real
+## booster and core stage times, Orion on top), the pilot's panel of scripts/flight/flight_hud.gd: lean with the arrows to keep the needle
 ## on the green marker, W and S on the throttle, SPACE drops the boosters and then the core stage when they are empty;
 ## the flight computer helps a hands-off pilot. Steering hard across the air at Max Q tears the rocket apart.
 func _start_climb() -> void:
 	model = Ascent.new()
 	model.setup("heavy", ORION_KG, "leo")
+	var L: Dictionary = Fl.D.launch
+	model.fly_timeline(float(L.srb_sep_s), float(L.core_sep_s))   # SLS: the boosters and the core stage empty at NASA's times
 	hud = FlightHud.new()
 	add_child(hud)
 	move_child(hud, flash.get_index())
