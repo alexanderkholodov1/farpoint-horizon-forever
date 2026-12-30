@@ -416,6 +416,7 @@ void fragment() {
 	hh.add_child(who_chip)
 	hh.add_child(Kit.lbl(tr("Mission control"), Kit.T_SMALL, Kit.C_DIM))
 	radio = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
+	Kit.fade_when_read(radio)
 	radio.custom_minimum_size.x = 380
 	hv.add_child(radio)
 	# the aim: NASA's map of the south pole
@@ -553,12 +554,17 @@ void fragment() {
 
 func _say(who: String, text: String) -> void:
 	radio.text = text
+	Kit.said(radio)
 	var l := who_chip.get_child(0) as Label
 	if l:
 		l.text = who
 
 
+var big_t := 0.0               ## Seconds the headline has been up.
+
+
 func _shout(a: String, b := "", col := Kit.C_GOLD) -> void:
+	big_t = 0.0
 	big.text = a
 	big_sub.text = b
 	big.add_theme_color_override("font_color", col)
@@ -1141,6 +1147,10 @@ func _show_result() -> void:
 func process(delta: float) -> void:
 	_t += delta
 	phase_t += delta
+	big_t += delta
+	if big_t > 3.5 and big.text != "":   # it never sits over what there is to watch
+		big.text = ""
+		big_sub.text = ""
 	flash.color.a = maxf(0.0, flash.color.a - delta * 1.1)
 	var sp := 1.0
 	var dt_sim := 0.0

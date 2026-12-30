@@ -589,6 +589,7 @@ func _build_ui() -> void:
 	hh.add_child(who_chip)
 	hh.add_child(Kit.lbl(tr("In Campos's seat"), Kit.T_SMALL, Kit.C_DIM))
 	radio = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
+	Kit.fade_when_read(radio)
 	radio.custom_minimum_size.x = 380
 	hv.add_child(radio)
 	# the gauge on the right: Max Q, the burn's speed, the corridor, the height
@@ -649,6 +650,7 @@ func _build_ui() -> void:
 
 func _say(who: String, text: String) -> void:
 	radio.text = text
+	Kit.said(radio)
 	var l := who_chip.get_child(0) as Label
 	if l:
 		l.text = who
@@ -766,6 +768,10 @@ func _start_climb() -> void:
 	add_child(hud)
 	move_child(hud, flash.get_index())
 	hud.build(tr("LAUNCH") + " · SLS · Artemis I", tr("STAGE"), tr("← → lean · W S throttle · Space stage"))
+	if not Kit.compact:
+		for l in [hud.big, hud.sub]:
+			l.offset_top += 46
+			l.offset_bottom += 46
 	hud.add_time_warp(1.0)
 	hud.add_readout("alt", tr("Height"))
 	hud.add_readout("speed", tr("Speed with Earth's spin"))

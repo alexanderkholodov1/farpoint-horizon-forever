@@ -210,7 +210,7 @@ func _build_ui() -> void:
 	work.finished.connect(_on_work_done)
 	msg = Kit.lbl("", Kit.T_SHOUT, Kit.C_GOLD, Kit.FONT_T)
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Kit.place(msg, 0, 0.5, 1, 0.5, 0, -300, 0, -230)
+	Kit.place(msg, 0, 0.5, 1, 0.5, 0, -205, 0, -135)
 	msg.add_theme_constant_override("outline_size", 12)
 	msg.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	msg.visible = false

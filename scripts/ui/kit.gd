@@ -204,6 +204,37 @@ static func feet(v: float) -> String:
 	return "%s m" % thousands(v * 0.3048) if metric() else "%s ft" % thousands(v)
 
 
+## A radio line leaves once there was time to read it, so no old news stays on screen; the next one brings the card
+## back. Attach to the radio's label (its card is two levels up). A screen that says the same line again calls said().
+class ReadFade extends Node:
+	var t := 0.0
+	var last := ""
+	var stamp := 0
+	var seen := 0
+
+	func _process(delta: float) -> void:
+		var label := get_parent() as Label
+		if label.text != last or stamp != seen:
+			last = label.text
+			seen = stamp
+			t = 0.0
+		t += delta
+		var keep := clampf(4.0 + last.length() / 12.0, 8.0, 16.0)
+		(label.get_parent().get_parent() as CanvasItem).modulate.a = clampf(1.0 - (t - keep) / 0.6, 0.0, 1.0)
+
+
+static func fade_when_read(label: Label) -> void:
+	var f := ReadFade.new()
+	f.name = "read_fade"
+	label.add_child(f)
+
+
+static func said(label: Label) -> void:
+	var f := label.get_node_or_null("read_fade") as ReadFade
+	if f:
+		f.stamp += 1
+
+
 ## A button's text without the key that also presses it ("Continue  ·  Enter"), for a finger; as it is, for a keyboard.
 static func no_key(text: String) -> String:
 	if not touch():

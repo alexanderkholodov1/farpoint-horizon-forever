@@ -37,6 +37,7 @@ var big: Label
 var big_sub: Label
 var note: Label
 var alt_lbl: Label
+var alt_cap: Label             ## What the big figure is: the height, the bounces or the ramp's tilt.
 var speed_lbl: Label
 var ladder: Control
 var houston: Label
@@ -153,9 +154,9 @@ func _build_ui() -> void:
 	add_child(cp)
 	var cv := Kit.vbox(0)
 	cp.add_child(cv)
-	var cap := Kit.caps(tr("Height above Mars"))
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cv.add_child(cap)
+	alt_cap = Kit.caps(tr("Height above Mars"))
+	alt_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(alt_cap)
 	alt_lbl = Kit.lbl("", Kit.T_CLOCK + 16, Kit.C_GOLD, Kit.font_num())
 	alt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(alt_lbl)
@@ -176,6 +177,7 @@ func _build_ui() -> void:
 	hh.add_child(Kit.chip("Wayra", Kit.C_ACCENT))
 	hh.add_child(Kit.lbl(tr("Mission control, on the radio"), Kit.T_SMALL, Kit.C_DIM))
 	houston = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
+	Kit.fade_when_read(houston)
 	houston.custom_minimum_size.x = 380
 	hv.add_child(houston)
 	# the ladder: the height against the two marks
@@ -226,7 +228,7 @@ func _build_ui() -> void:
 	# Inti's count, in a speech bubble
 	bubble = Kit.lbl("", Kit.T_CLOCK, Kit.C_TEXT, Kit.FONT_T)
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -300, -105, 300, -45)
+	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -300, -60, 300, 0)
 	bubble.add_theme_constant_override("outline_size", 5)
 	bubble.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	add_child(bubble)
@@ -279,7 +281,11 @@ func _start_descent() -> void:
 	phase_t = 0.0
 
 
+var big_t := 0.0               ## Seconds the headline has been up.
+
+
 func _shout(a: String, b := "", col := Kit.C_GOLD) -> void:
+	big_t = 0.0
 	big.text = a
 	big_sub.text = b
 	big.add_theme_color_override("font_color", col)
@@ -405,6 +411,7 @@ func _start_bounces() -> void:
 	note.text = tr("Shown 4 times faster")
 	hint.text = tr(T.steer)
 	houston.text = tr("Touchdown! It bounces like a giant beach ball. Inti, count!")
+	alt_cap.text = tr("Bounces")
 	bubble.text = ""
 
 
@@ -520,6 +527,7 @@ func _deflate(delta: float) -> void:
 		houston.text = tr("Sol 2. Rear ramp down. Sojourner, roll!")
 		big.text = ""
 		big_sub.text = ""
+		alt_cap.text = tr("The rear ramp")
 		alt_lbl.text = "20°"
 		speed_lbl.text = tr("the rear ramp's tilt")
 		note.text = ""
@@ -733,6 +741,10 @@ func _cam_goal() -> Array:
 func process(delta: float) -> void:
 	_t += delta
 	phase_t += delta
+	big_t += delta
+	if big_t > 3.5 and big.text != "":   # it never sits over what there is to watch
+		big.text = ""
+		big_sub.text = ""
 	flash.color.a = maxf(0.0, flash.color.a - delta * 1.5)
 	match phase:
 		"descent":

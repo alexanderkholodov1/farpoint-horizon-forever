@@ -260,6 +260,7 @@ void fragment() {
 	hh.add_child(who_chip)
 	hh.add_child(Kit.lbl(tr("Mission control"), Kit.T_SMALL, Kit.C_DIM))
 	radio = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
+	Kit.fade_when_read(radio)
 	radio.custom_minimum_size.x = 380
 	hv.add_child(radio)
 	# the aim scope: where DART will pass Dimorphos, and the fuel
@@ -318,12 +319,17 @@ void fragment() {
 
 func _say(who: String, text: String) -> void:
 	radio.text = text
+	Kit.said(radio)
 	var l := who_chip.get_child(0) as Label
 	if l:
 		l.text = who
 
 
+var big_t := 0.0               ## Seconds the headline has been up.
+
+
 func _shout(a: String, b := "", col := Kit.C_GOLD) -> void:
+	big_t = 0.0
 	big.text = a
 	big_sub.text = b
 	big.add_theme_color_override("font_color", col)
@@ -775,6 +781,10 @@ func _hm(m: float) -> String:
 func process(delta: float) -> void:
 	_t += delta
 	phase_t += delta
+	big_t += delta
+	if big_t > 3.5 and big.text != "":   # it never sits over what there is to watch
+		big.text = ""
+		big_sub.text = ""
 	flash.color.a = maxf(0.0, flash.color.a - delta * 1.2)
 	var sp := 1.0
 	match phase:
@@ -857,7 +867,7 @@ func process(delta: float) -> void:
 	draco.visible = phase in ["find", "steer"] and not Kit.compact
 	if draco.visible:
 		var frame := int((float(A.P.start_s) - t) * -1.0)
-		draco.text = "DRACO · 0.29° · %s  ·  frame %06d  ·  %s px" % [tr("black and white"), frame, String.num(A.px(float(A.P.dimorphos_m), t), 0)]
+		draco.text = "DRACO · 0.29° · %s  ·  %s %06d  ·  %s px" % [tr("black and white"), tr("frame"), frame, String.num(A.px(float(A.P.dimorphos_m), t), 0)]
 	cross.visible = phase in ["steer", "find"]
 	hint_panel.visible = hint.text != ""
 	shout_panel.visible = big.text != ""
