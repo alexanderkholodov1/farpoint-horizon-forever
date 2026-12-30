@@ -677,7 +677,7 @@ func _fill_question(id: String, r: Dictionary) -> void:
 				var CL: Dictionary = RocketDesign.current.launcher_info()
 				var ccap: float = CL.cap[mission.orbit]
 				var cok: bool = ccap >= r.mass_total and ccap > 0.0
-				left_box.add_child(_tile("rocket", tr(CL.name), [Kit.money(CL.cost), tr("lifts %s") % Kit.kg(ccap)], mission.launcher == RocketDesign.CUSTOM, func(): mission.launcher = RocketDesign.CUSTOM; on_change(false),
+				left_box.add_child(_tile("rocket", tr(CL.name), [Kit.money(CL.cost), tr("lifts %s") % Kit.kg(ccap)], mission.launcher == RocketDesign.CUSTOM, func(): mission.rocket = RocketDesign.current.spec(); mission.launcher = RocketDesign.CUSTOM; on_change(false),
 					tr(CL.desc), tr("Fits") if cok else (tr("Can't reach") if ccap <= 0.0 else tr("Too heavy")), Kit.C_OK if cok else Kit.C_WARN, ccap <= 0.0))
 			var cost_of := func(L: Dictionary) -> float: return max(L.min_cost, L.cost + L.cost_per_kg * r.mass_total)
 			var best := ""

@@ -16,6 +16,13 @@ var comms := "sband"
 var adcs := "mag"
 var propulsion := "none"
 var launcher := "ride"
+## The parts of the player's own rocket ({"stack", "boosters"}), or {}. It travels with the mission, so that in a room
+## every machine flies the same one; taking it in makes it this machine's rocket (RocketDesign.current).
+var rocket := {}:
+	set(v):
+		rocket = v
+		if not v.is_empty():
+			RocketDesign.current = RocketDesign.from_spec(v)
 var years := 2
 var redundancy := false
 var shielding := false
@@ -36,7 +43,7 @@ const EP_DUTY := 0.5
 const GRACE_YEARS := {"geo": 3.0, "lunar": 0.5, "l2": 1.0}
 const POORLY_POINTED := 0.35
 const KEYS := ["scenario", "difficulty", "orbit", "bus", "instruments", "panels", "battery", "comms",
-	"adcs", "propulsion", "launcher", "years", "redundancy", "shielding", "extras_offered", "extras"]
+	"adcs", "propulsion", "launcher", "rocket", "years", "redundancy", "shielding", "extras_offered", "extras"]
 
 
 func to_dict() -> Dictionary:

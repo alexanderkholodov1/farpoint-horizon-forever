@@ -199,8 +199,9 @@ func _use() -> void:
 	if not _complete():
 		toast(tr("Finish the steps first: %s.") % tr(_order()[at][1]), Kit.C_WARN)
 		return
-	RocketDesign.current = design.copy()
+	mission.rocket = design.spec()   # this machine's rocket from now on, and the room's
 	mission.launcher = RocketDesign.CUSTOM
+	GameState.room.design_edited("lanzador")
 	go("design", {"step": back_step})
 
 
