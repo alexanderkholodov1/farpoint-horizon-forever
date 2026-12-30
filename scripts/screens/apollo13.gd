@@ -542,9 +542,8 @@ func _show_photo() -> void:
 	h.add_child(v)
 	v.add_child(Kit.caps(tr("Mission 1 · done")))
 	var stars := A.stars()
-	Progress.earn("apollo13", stars)
-	if not then_scenes.is_empty():
-		Progress.set_unfinished("apollo13", true)   # until Odyssey splashes down
+	if Progress.earn("apollo13", stars) and not then_scenes.is_empty():
+		Progress.set_unfinished("apollo13", true)   # the first time only: until Odyssey splashes down
 	v.add_child(Kit.lbl("★".repeat(stars) + "☆".repeat(3 - stars), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	v.add_child(Kit.lbl(tr("Wrong parts: %d · Perfect tape: %d of 3") % [A.wrong, A.perfect], Kit.T_SMALL + 1, Kit.C_DIM))
 	v.add_child(Kit.rule())

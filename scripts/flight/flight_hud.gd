@@ -10,6 +10,7 @@ signal action_pressed                       ## The big button (STAGE, BURN...) o
 signal throttle_changed(value: float)       ## The pilot moved the lever.
 signal autopilot_toggled(on: bool)
 signal skip_pressed
+var skip_btn: Button   ## Hidden by a screen that has nothing to skip to.
 signal restart_pressed                      ## The pilot asked to fly this part again (add_restart()).
 signal warp_changed(value: float)           ## How fast time runs changed.
 signal warp_picked(value: float)            ## The pilot chose how fast time runs (a button or , .).
@@ -190,6 +191,7 @@ func build(heading: String, action_label: String, keys_text: String, four_way :=
 	skip.focus_mode = Control.FOCUS_NONE
 	skip.custom_minimum_size.y = Kit.BTN_H
 	tr_box.add_child(skip)
+	skip_btn = skip
 	_top_right = tr_box
 	if Kit.compact or Kit.touch():
 		tr_box.add_child(Kit.pause_btn())

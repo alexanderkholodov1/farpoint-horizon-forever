@@ -19,7 +19,7 @@ func _initialize() -> void:
 	for reaction in [0.5, 4.0]:   # a quick pilot, and the flight computer staging for a slow one
 		var m = Ascent.new()
 		m.setup("heavy", 26520.0, "leo")
-		m.fly_timeline(float(L.srb_sep_s), float(L.core_sep_s))
+		m.fly_timeline(L)
 		var empty := []
 		var wait := 0.0
 		var real := 0.0

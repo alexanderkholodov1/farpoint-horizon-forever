@@ -79,6 +79,7 @@ var fuel_lbl: Label
 var stage_rows: Array = []
 var stage_names: Array = []
 var stage_at := 0             ## The step in hand: where a lost mission failed.
+var weak_stage := -1          ## A whole flight that scored too little: the step that lost most.
 var measure_layer: Control
 var curve_view: Control
 var measure_lbl: Label
@@ -710,7 +711,11 @@ func _show_result() -> void:
 	hint.text = ""
 	var total := _score()
 	if total < float(A.D.score.need):
-		stage_at = 3
+		var w: Dictionary = A.D.score.weights
+		weak_stage = Kit.weakest({
+			1: float(w.aim) * (1.0 - A.aim_quality(0.0)),
+			2: float(w.photo) * (1.0 - (A.photo_quality(photo_cm) if photo_cm > 0.0 else 0.0)),
+			3: float(w.measure) * (1.0 - _measure_q())})
 		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)], RetryHints.fail("dart", "measure"), locked_at)
 		result_shown = false
 		return
@@ -900,7 +905,9 @@ func _stages_ui() -> void:
 		_:
 			cur = 4
 	var missed := [2] if photo_cm <= 0.0 else []   # no last picture was taken: no tick for it (#4)
-	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed)
+	if weak_stage >= 0 and phase == "lost":
+		cur = stage_rows.size()   # all flown: the × goes on the weak one
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed, [weak_stage])
 
 
 func _unhandled_input(e: InputEvent) -> void:

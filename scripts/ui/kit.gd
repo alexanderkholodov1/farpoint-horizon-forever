@@ -130,6 +130,16 @@ static func stage_list(rows: Array, names: Array, cur: int, lost: bool, missed :
 	return cur
 
 
+## For a whole flight that scored too little: of the steps in `lost_points` (step index: points it did not earn),
+## the one that cost most.
+static func weakest(lost_points: Dictionary) -> int:
+	var worst := -1
+	for i in lost_points:
+		if worst < 0 or float(lost_points[i]) > float(lost_points[worst]):
+			worst = i
+	return worst
+
+
 ## The button that pauses, for who has no Esc key.
 static func pause_btn() -> Button:
 	var b := Button.new()

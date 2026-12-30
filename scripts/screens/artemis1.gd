@@ -763,11 +763,12 @@ func _start_climb() -> void:
 	model = Ascent.new()
 	model.setup("heavy", ORION_KG, "leo")
 	var L: Dictionary = Fl.D.launch
-	model.fly_timeline(float(L.srb_sep_s), float(L.core_sep_s))   # SLS: the boosters and the core stage empty at NASA's times
+	model.fly_timeline(L)   # SLS: the boosters and the core stage empty at NASA's times
 	hud = FlightHud.new()
 	add_child(hud)
 	move_child(hud, flash.get_index())
 	hud.build(tr("LAUNCH") + " · SLS · Artemis I", tr("STAGE"), tr("← → lean · W S throttle · Space stage"))
+	hud.skip_btn.visible = false   # this climb flies NASA's two times; there is nothing to skip to
 	if not Kit.compact:
 		for l in [hud.big, hud.sub]:
 			l.offset_top += 46
@@ -1150,6 +1151,7 @@ func _cabin_beat(lines: Array, next: Callable) -> void:
 	big.text = ""
 	big_sub.text = ""
 	roar.stop()
+	_pause_buttons(false)
 	beat_lines = lines
 	beat_next = next
 	beat_i = -1
@@ -1204,6 +1206,7 @@ func _beat_act(i: int) -> void:
 
 func _beat_done() -> void:
 	beat_dialogue = null
+	_pause_buttons(true)
 	for k in beat_actors:
 		beat_actors[k].talking = false
 	var n := beat_next
@@ -1909,6 +1912,15 @@ func touch_keys() -> Array:
 
 
 ## On a phone the pilot's panel takes the whole top: the story's title, clock and radio step aside for the climb.
+## Off while a cabin scene talks: it waits for the player anyway, and its card would draw over the pause card.
+func _pause_buttons(on: bool) -> void:
+	var finger_pause := get_node_or_null("story_pause") as Control
+	if finger_pause:
+		finger_pause.visible = on
+	if Kit.compact and phone_pause and is_instance_valid(phone_pause):
+		phone_pause.visible = on
+
+
 func _story_panels(on: bool) -> void:
 	head.visible = on   # the pilot's panel covers the title and has its own clock and speed of time
 	clock_card.visible = on
@@ -1921,7 +1933,7 @@ func _story_panels(on: bool) -> void:
 		phone_pause.visible = on
 	elif on:
 		Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 430, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 60)
-	else:   # its corner is the pilot's Skip button: the radio takes the clock's place
+	else:   # its corner is the pilot's own buttons: the radio takes the clock's place
 		Kit.place(radio_card, 0.5, 0, 0.5, 0, -215, Kit.MARGIN, 215, Kit.MARGIN + 60)
 
 

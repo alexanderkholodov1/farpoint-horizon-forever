@@ -56,6 +56,7 @@ var dive_n := 0
 var stage_rows: Array = []
 var stage_names: Array = []
 var stage_at := 0             ## The step in hand: where a lost mission failed.
+var weak_stage := -1          ## A whole flight with too little data: the step that lost most of it.
 var arm_panel: PanelContainer
 var arm_tiles: Array = []
 var meter: Control
@@ -982,7 +983,12 @@ func _end() -> void:
 		(gl.node as Node3D).queue_free()
 	glints.clear()
 	if _data() < float(I.D.stages.need):
-		stage_at = 1   # too little data: the instruments' stage, where the retry starts
+		var w: Dictionary = I.D.stages.weights
+		weak_stage = Kit.weakest({
+			1: float(w.instruments) * (1.0 - float(_armed_n()) / float(I.D.stages.instruments.size())),
+			2: float(w.flash) * (1.0 - maxf(flash_q, 0.0)),
+			3: float(w.ice) * (1.0 - minf(float(I.readings) / float(I.D.stages.ice_full), 1.0)),
+			4: float(w.dive) * (1.0 - clampf(_dive_q(), 0.0, 1.0))})
 		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)], RetryHints.fail("lcross", "data"),
 				{"stage": "instruments", "x": I.point.x, "y": I.point.y, "used": I.used})
 		return
@@ -1017,7 +1023,9 @@ func _stages_ui() -> void:
 		missed.append(3)
 	if flash_q <= 0.0:
 		missed.append(2)
-	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed)
+	if weak_stage >= 0 and phase == "lost":
+		cur = stage_rows.size()   # all flown: the × goes on the weak one
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed, [weak_stage])
 
 
 # ===================================================================================== THE END
