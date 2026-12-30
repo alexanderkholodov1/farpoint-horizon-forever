@@ -484,6 +484,7 @@ func _impact() -> void:
 	now_lbl.text = ""
 	thump.play()
 	if not A.hits(0.0):
+		stage_at = 1   # a miss is the steering's failure, though it only shows at the impact
 		_lose(tr(T.miss), tr(T.miss_sub) + "\n" + tr("Missed by %d m.") % int(A.miss(0.0).length()), RetryHints.fail("dart", "steer"), locked_at)
 		return
 	RetryHints.passed("dart", "steer")

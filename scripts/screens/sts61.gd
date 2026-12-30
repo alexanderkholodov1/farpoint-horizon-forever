@@ -289,7 +289,7 @@ func _start_walk() -> void:
 	phase = "walks"
 	_said.clear()
 	_fill_toolbox()
-	clock_cap.text = tr("Spacewalk %d of 5") % (W.walk + 1) + "  ·  " + str(Wk.crew)
+	clock_cap.text = tr("Spacewalk %d of 5") % (W.walk + 1) + "  ·  " + tr(str(Wk.crew))
 	for i in walk_dots.size():
 		walk_dots[i].add_theme_color_override("font_color", Kit.C_OK if i < W.walk else (Kit.C_GOLD if i == W.walk else Kit.C_DIM))
 	_show_step()

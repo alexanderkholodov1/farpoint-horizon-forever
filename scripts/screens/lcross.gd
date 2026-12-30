@@ -975,6 +975,7 @@ func _end() -> void:
 		(gl.node as Node3D).queue_free()
 	glints.clear()
 	if _data() < float(I.D.stages.need):
+		stage_at = 1   # too little data: the instruments' stage, where the retry starts
 		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)], RetryHints.fail("lcross", "data"),
 				{"stage": "instruments", "x": I.point.x, "y": I.point.y, "used": I.used})
 		return
