@@ -16,7 +16,7 @@ const W := 760.0
 const H := 330.0
 
 const AIM_LOCK := 0.1    ## Radians off its instrument at which a mirror's beam still counts (ours).
-const AIM_DIST := 300.0  ## From a mirror to its instrument on the panel.
+const AIM_DIST := 140.0  ## From a mirror to its instrument on the panel.
 var mode := "drag"
 var count := 2                ## Pieces, bolts or mirrors.
 var colour := Color(0.8, 0.8, 0.8)
@@ -70,6 +70,7 @@ func setup(m: String, n: int, col: Color, title: String) -> void:
 	done = false
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	clip_contents = mode == "aim"   # a beam turned far away ends at the panel's edge
 	match mode:
 		"drag":
 			pieces.clear()
@@ -105,7 +106,7 @@ func setup(m: String, n: int, col: Color, title: String) -> void:
 			targets.clear()
 			for i in n:
 				angles.append(rng.randf_range(-0.9, 0.9))
-				targets.append(rng.randf_range(-0.6, 0.6))
+				targets.append(rng.randf_range(-0.4, 0.4))   # every instrument inside the panel
 				while absf(targets[i] - angles[i]) < 0.35:
 					angles[i] = rng.randf_range(-0.9, 0.9)
 			mirror = 0
@@ -446,15 +447,15 @@ func _draw_slide() -> void:
 
 func _draw_aim() -> void:
 	# light comes down from Hubble's mirror; each COSTAR mirror bounces it sideways to an instrument
-	var src := Vector2(200, 50)
+	var src := Vector2(80, 50)
 	for i in angles.size():
-		var m := Vector2(200 + i * 200, 150 + i * 30)
+		var m := Vector2(80 + i * 230, 135 + i * 20)
 		var lit := i == mirror and not done
 		var locked := i < mirror or done
 		draw_line(Vector2(m.x, 40), m, Color(1.0, 0.95, 0.7, 0.7), 3.0)
 		var a: float = angles[i]
 		var dir := Vector2(1, 0).rotated(-a)
-		var hitp := m + dir * 330.0
+		var hitp := m + dir * (AIM_DIST + 40.0)
 		draw_line(m, hitp, Color(1.0, 0.9, 0.5, 0.9 if lit or locked else 0.15), 3.0 if lit else 2.0)   # not its turn: faint
 		var tgt := m + Vector2(1, 0).rotated(-targets[i]) * AIM_DIST
 		var half := Vector2(22, AIM_DIST * AIM_LOCK)   # the box is what the beam must touch: drawn as wide as it counts
