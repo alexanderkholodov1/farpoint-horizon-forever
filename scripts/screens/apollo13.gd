@@ -227,7 +227,7 @@ func _build_ui() -> void:
 	add_child(penalty)
 	# top left: what this is, in one line
 	var head := Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 560, 120)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 560, 120)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 1 · Apollo 13 · April 1970"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.75))

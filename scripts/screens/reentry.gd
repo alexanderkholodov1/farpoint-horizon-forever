@@ -71,7 +71,7 @@ func _build() -> void:
 	view.draw.connect(_draw_view)
 	add_child(view)
 	var head := Kit.vbox(4)
-	Kit.place(head, 0, 0, 1, 0, 24 if Kit.compact else 40, 12 if Kit.compact else 24, -40, 140)
+	Kit.place(head, 0, 0, 1, 0, (24 + (58 if Kit.touch() else 0)) if Kit.compact else Kit.title_x(40), 12 if Kit.compact else 24, -40, 140)
 	add_child(head)
 	head.add_child(Kit.caps(tr("Coming home") + "  ·  " + tr(str(R.D.date))))
 	title_l = Kit.lbl(tr("Bring them home through the air"), 22 if Kit.compact else 30, Kit.C_ON_DARK, Kit.FONT_T)

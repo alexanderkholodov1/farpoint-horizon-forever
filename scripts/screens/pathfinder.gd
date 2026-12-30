@@ -140,7 +140,7 @@ func exit() -> void:
 # ===================================================================================== THE INTERFACE
 func _build_ui() -> void:
 	head = Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 520, 100)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 520, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 3 · Mars Pathfinder · July 4, 1997"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))

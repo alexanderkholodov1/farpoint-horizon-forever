@@ -542,7 +542,7 @@ func _build_ui() -> void:
 	frame_box.visible = false
 	add_child(frame_box)
 	head = Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 600, 100)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 600, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 6 · Artemis I · November 16, 2022"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))

@@ -378,7 +378,7 @@ void fragment() {
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tags)
 	head = Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 560, 100)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 560, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 4 · LCROSS · October 9, 2009"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))

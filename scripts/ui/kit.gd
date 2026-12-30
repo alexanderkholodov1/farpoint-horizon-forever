@@ -178,6 +178,11 @@ static func phone_top(head: Control, clock_card: Control, radio_card: Control, r
 	return b
 
 
+## Where a mission's title starts: beside the pause button that a finger gets at the top left (main.gd).
+static func title_x(x := MARGIN) -> int:
+	return x + 58 if touch() and not compact else x
+
+
 ## A button's text without the key that also presses it ("Continue  ·  Enter"), for a finger; as it is, for a keyboard.
 static func no_key(text: String) -> String:
 	if not touch():
