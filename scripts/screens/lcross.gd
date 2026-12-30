@@ -1188,7 +1188,8 @@ func process(delta: float) -> void:
 				t = 0.0
 				_impact()
 		"flash":
-			t += delta * float(I.D.stages.flash_slow)
+			sp = float(I.D.stages.flash_slow)
+			t += delta * sp
 			(meter as FlashMeter).level = _flash_level(phase_t)
 			if phase_t > float(I.D.stages.flash_wait_s):
 				if flash_q < 0.0:
@@ -1214,8 +1215,8 @@ func process(delta: float) -> void:
 			if phase_t > 3.0 and not result_shown:
 				phase = "done"
 				_show_result()
-	speed_lbl.text = tr("Real time") if sp <= 1.0 else (tr(T.fast) if phase == "four" else tr("Time x%d") % int(sp))
-	if phase in ["warp", "fall", "four", "end", "done"]:
+	speed_lbl.text = tr("Real time") if sp == 1.0 else (tr("Slow motion") if sp < 1.0 else (tr(T.fast) if phase == "four" else tr("Time x%d") % int(sp)))
+	if phase in ["warp", "fall", "flash", "dive", "four", "end", "done"]:
 		clock_lbl.text = I.ut(minf(t, float(I.P.gap_s)))
 		clock_sub.text = tr("Our craft: %d km above the Moon") % int(I.shepherd_alt(t))
 	elif phase == "aim" or phase == "brief":

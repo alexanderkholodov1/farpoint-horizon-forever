@@ -463,7 +463,7 @@ func _steer(delta: float) -> void:
 		hint.text = tr(T.photo)
 	elif -t <= -float(A.P.real_s) and hint.text != tr(T.real):
 		hint.text = tr(T.real)
-		_say("Killa", tr("Thirty seconds. Look at it grow!"))
+		_say("Killa", tr("Twenty seconds. Look at it grow!"))
 	if t >= 0.0:
 		_impact()
 
@@ -541,6 +541,7 @@ func _start_measure() -> void:
 func _round(i: int) -> void:
 	round_i = i
 	marks = []
+	_beeped.clear()
 	cursor_h = -2.0
 	round_done = false
 	(curve_view as LightCurve).after = i == 1
@@ -613,7 +614,8 @@ func _round_end() -> void:
 		get_tree().create_timer(1.4, false).timeout.connect(func(): _round(1))
 	else:
 		var diff: float = periods[0] - periods[1]
-		_shout(tr("%d minutes shorter!") % int(round(diff)), tr("NASA measured 32 minutes, plus or minus about 2."))
+		var said := tr("%d minutes shorter!") % int(round(diff)) if periods[0] > 0.0 and diff >= 1.0 else tr("We moved it!")
+		_shout(said, tr("NASA measured 32 minutes, plus or minus about 2."))
 		Kit.UiSound.play("fanfare")
 		flash.color = Color(1, 0.95, 0.8, 0.3)
 		_say("Killa", tr("We moved an asteroid! A real one!"))
@@ -816,6 +818,7 @@ func process(delta: float) -> void:
 			if phase_t > 2.6:
 				_start_measure()
 		"measure":
+			sp = SCROLL_HPS * 3600.0
 			_measure(delta)
 		"reveal":
 			if phase_t > 4.5 and not result_shown:

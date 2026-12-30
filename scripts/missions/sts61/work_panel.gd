@@ -257,7 +257,7 @@ func _pull(amount: float, speed: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not done:
+	if not done and is_visible_in_tree():   # a job put away (out of time) does not go on by itself
 		match mode:
 			"drag":
 				for i in pieces.size():

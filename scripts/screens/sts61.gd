@@ -803,7 +803,8 @@ func process(delta: float) -> void:
 			held.global_position = held_from.lerp(spot, smoothstep(0.0, 1.0, work.progress) * 0.85)
 	match phase:
 		"walks":
-			W.update(delta)
+			if not (work_box.visible and work.done):   # a job finished in time has made it: the clock waits for its ✓
+				W.update(delta)
 			var left := W.real_minutes_left()
 			clock.text = _hm(left)   # hours and minutes said: "6:43" read as minutes and seconds (#4)
 			clock_note.text = tr("%d s of play left · its real length, %s, run %d times faster") % [int(ceil(W.left)), _hm(float(W.current_walk().minutes)), int(round(W.speed()))]
@@ -933,6 +934,15 @@ class PartIcon extends Control:
 
 ## The buttons a phone needs now (scripts/ui/touch_keys.gd): the parts are tapped; the work needs its keys.
 func touch_keys() -> Array:
+	if phase == "focus":
+		return [["◀", KEY_A, "left"], ["▶", KEY_D, "right"]]
 	if phase == "walks" and W.picked != "":
-		return [["◀", KEY_A, "left"], ["▶", KEY_D, "left"], ["▼", KEY_S, "left"], [tr("WORK"), KEY_SPACE, "right"]]
+		match work.mode:   # one button a side at most: the job's panel stays clear between them
+			"unroll":
+				return [["▶", KEY_RIGHT, "right"]]
+			"slide":
+				return [["◀", KEY_A, "left"], ["▶", KEY_D, "right"]]
+			"aim":
+				return [["▲", KEY_W, "left"], ["▼", KEY_S, "right"]]
+		return [[tr("WORK"), KEY_SPACE, "right"]]
 	return []
