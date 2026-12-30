@@ -784,7 +784,7 @@ func _start_climb() -> void:
 	world.stage.add_child(horizon)
 	# the story's own panels step aside for the pilot's
 	gauge_panel.visible = false
-	_phone_story(false)
+	_story_panels(false)
 	hint.text = ""
 
 
@@ -1135,7 +1135,7 @@ func _cabin_beat(lines: Array, next: Callable) -> void:
 	if hud and is_instance_valid(hud):
 		hud.queue_free()
 		hud = null
-		_phone_story(true)
+		_story_panels(true)
 	red.color.a = 0.0
 	gauge_panel.visible = false
 	now_lbl.text = ""
@@ -1453,7 +1453,7 @@ func _lose(a: String, b: String) -> void:
 	if hud and is_instance_valid(hud):
 		hud.queue_free()
 		hud = null
-		_phone_story(true)
+		_story_panels(true)
 	phase = "lost"
 	phase_t = 0.0
 	roar.stop()
@@ -1906,10 +1906,17 @@ func touch_keys() -> Array:
 
 
 ## On a phone the pilot's panel takes the whole top: the story's title, clock and radio step aside for the climb.
-func _phone_story(on: bool) -> void:
+func _story_panels(on: bool) -> void:
+	head.visible = on   # the pilot's panel covers the title and has its own clock and speed of time
+	clock_card.visible = on
+	var radio_card: Control = radio.get_parent().get_parent()
 	if Kit.compact:
-		for c in [head, clock_card, phone_pause, radio.get_parent().get_parent()]:
-			c.visible = on
+		radio_card.visible = on
+		phone_pause.visible = on
+	elif on:
+		Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 430, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 60)
+	else:   # its corner is the pilot's Skip button: the radio takes the clock's place
+		Kit.place(radio_card, 0.5, 0, 0.5, 0, -215, Kit.MARGIN, 215, Kit.MARGIN + 60)
 
 
 

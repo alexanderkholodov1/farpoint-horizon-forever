@@ -161,7 +161,8 @@ func go(id: String, args := {}) -> void:
 	screen = _make(id, root_ui)
 	GameState.phase = id
 	screen.enter(args)
-	if id in STORY_MISSIONS and Kit.touch():   # a finger has no Esc key
+	# a finger has no Esc key; on a phone the missions place their own button (Kit.phone_top), the re-entry has none
+	if id in STORY_MISSIONS and Kit.touch() and (not Kit.compact or id == "reentry"):
 		var pause := Kit.pause_btn()
 		Kit.place(pause, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, Kit.MARGIN + 46, Kit.MARGIN + Kit.BTN_H)
 		screen.add_child(pause)
