@@ -1914,6 +1914,9 @@ func _story_panels(on: bool) -> void:
 	head.visible = on   # the pilot's panel covers the title and has its own clock and speed of time
 	clock_card.visible = on
 	var radio_card: Control = radio.get_parent().get_parent()
+	var finger_pause := get_node_or_null("story_pause") as Control
+	if finger_pause:
+		finger_pause.visible = on   # the pilot's panel has its own
 	if Kit.compact:
 		radio_card.visible = on
 		phone_pause.visible = on

@@ -165,6 +165,7 @@ func go(id: String, args := {}) -> void:
 	if id in STORY_MISSIONS and Kit.touch() and (not Kit.compact or id == "reentry"):
 		var pause := Kit.pause_btn()
 		Kit.place(pause, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, Kit.MARGIN + 46, Kit.MARGIN + Kit.BTN_H)
+		pause.name = "story_pause"
 		screen.add_child(pause)
 	_cover_opening()
 
