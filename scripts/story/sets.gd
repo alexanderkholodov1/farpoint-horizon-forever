@@ -304,8 +304,8 @@ static func _andes(world, env: Environment) -> Dictionary:
 	flame.initial_velocity_min = 0.6
 	flame.initial_velocity_max = 1.2
 	flame.lifetime = 0.7
-	flame.emitting = true
 	fire.add_child(flame)
+	flame.emitting = true   # only once it is in the scene: before, the engine logs an error
 	var fl := omni(fire, Vector3(0, 0.6, 0), Color(1.0, 0.62, 0.3), 2.6, 7.0)
 	fl.shadow_enabled = true
 	# the old radio by Wayra: a wooden box, a dial, a long antenna
