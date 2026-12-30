@@ -74,7 +74,9 @@ func _build() -> void:
 	var head := Kit.vbox(4)
 	Kit.place(head, 0, 0, 1, 0, (24 + (58 if Kit.touch() else 0)) if Kit.compact else Kit.title_x(40), 12 if Kit.compact else 24, -40, 140)
 	add_child(head)
-	head.add_child(Kit.caps(tr("Coming home") + "  ·  " + tr(str(R.D.date))))
+	var over := Kit.caps(tr("Coming home") + "  ·  " + tr(str(R.D.date)))
+	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))   # straight on the sky in both appearances
+	head.add_child(over)
 	title_l = Kit.lbl(tr("Bring them home through the air"), 22 if Kit.compact else 30, Kit.C_ON_DARK, Kit.FONT_T)
 	head.add_child(title_l)
 	hint_l = Kit.lbl("", Kit.T_BODY, Kit.C_GOLD, Kit.FONT_B, true)
@@ -280,7 +282,7 @@ func _draw_gauge() -> void:
 	var y0: float = y_of.call(float(R.D.corridor_deg[1]))
 	var y1: float = y_of.call(float(R.D.corridor_deg[0]))
 	gauge.draw_rect(Rect2(0, y0, s.x * 0.4, y1 - y0), Color(Kit.C_OK, 0.95))
-	gauge.draw_string(Kit.font_num(), Vector2(s.x * 0.45, y0 - 6.0), tr("corridor"), HORIZONTAL_ALIGNMENT_LEFT, 120, Kit.T_SMALL, Kit.C_OK)
+	gauge.draw_string(Kit.font_num(), Vector2(s.x * 0.45, y0 - 6.0), tr("corridor"), HORIZONTAL_ALIGNMENT_LEFT, 120, Kit.T_SMALL, Color(0.5, 0.8, 1.0))   # the gauge is dark in both appearances
 	var ym: float = y_of.call(R.angle)
 	var col: Color = Kit.C_OK if R.in_corridor() else Kit.C_BAD
 	gauge.draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.42, ym), Vector2(s.x * 0.72, ym - 12), Vector2(s.x * 0.72, ym + 12)]), col)

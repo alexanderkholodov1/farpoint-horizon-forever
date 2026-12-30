@@ -1911,7 +1911,6 @@ func touch_keys() -> Array:
 	return []
 
 
-## On a phone the pilot's panel takes the whole top: the story's title, clock and radio step aside for the climb.
 ## Off while a cabin scene talks: it waits for the player anyway, and its card would draw over the pause card.
 func _pause_buttons(on: bool) -> void:
 	var finger_pause := get_node_or_null("story_pause") as Control
@@ -1921,6 +1920,7 @@ func _pause_buttons(on: bool) -> void:
 		phone_pause.visible = on
 
 
+## On a phone the pilot's panel takes the whole top: the story's title, clock and radio step aside for the climb.
 func _story_panels(on: bool) -> void:
 	head.visible = on   # the pilot's panel covers the title and has its own clock and speed of time
 	clock_card.visible = on
