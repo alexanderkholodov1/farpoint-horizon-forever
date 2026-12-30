@@ -664,6 +664,7 @@ func _impact() -> void:
 	thump.play()
 	Kit.UiSound.play("whoosh")
 	if verdict != "in":
+		stage_at = 0   # the aim failed, though it only shows at the impact
 		_lose(tr(T.missed if verdict == "missed" else T.sunlit), tr(T.missed_sub if verdict == "missed" else T.sunlit_sub), RetryHints.fail("lcross", "aim"))
 		return
 	RetryHints.passed("lcross", "aim")

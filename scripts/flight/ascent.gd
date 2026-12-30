@@ -255,6 +255,12 @@ func fuel() -> float:
 	return clampf((st.tb - st.used) / st.tb, 0.0, 1.0)
 
 
+## Mission seconds of the current stage's fuel left at full throttle.
+func burn_left() -> float:
+	var st: Dictionary = stages[si]
+	return maxf(0.0, st.tb - st.used)
+
+
 ## Speed toward an orbit at this height, 0 to 1.
 func orbit_progress() -> float:
 	return clampf(vx / sqrt(GM / (R + h)), 0.0, 1.0)

@@ -108,9 +108,9 @@ static func texts_by_hand(d: Dictionary) -> Dictionary:
 
 
 ## A mission's steps: ✓ only for one that was done, ▶ for the one in hand, × for the one that failed, – for one that
-## went by without being done (`missed`). Returns the step in hand, which the screen keeps and gives back once the
+## went by without being done (`missed`), × for one in `failed` (played, not well enough). Returns the step in hand, which the screen keeps and gives back once the
 ## mission is lost (`lost`), so a failure never ticks what was not reached.
-static func stage_list(rows: Array, names: Array, cur: int, lost: bool, missed := []) -> int:
+static func stage_list(rows: Array, names: Array, cur: int, lost: bool, missed := [], failed := []) -> int:
 	for i in rows.size():
 		var mark := "·  "
 		var col: Color = C_DIM
@@ -121,6 +121,9 @@ static func stage_list(rows: Array, names: Array, cur: int, lost: bool, missed :
 			var skipped: bool = i in missed
 			mark = "–  " if skipped else "✓  "
 			col = C_DIM if skipped else C_OK
+			if i in failed:
+				mark = "×  "
+				col = C_BAD
 		var l: Label = rows[i]
 		l.text = mark + str(names[i])
 		l.add_theme_color_override("font_color", col)

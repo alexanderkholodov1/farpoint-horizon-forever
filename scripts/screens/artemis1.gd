@@ -117,6 +117,7 @@ var frame_box: Control
 var stage_rows: Array = []
 var stage_names: Array = []
 var stage_at := 0             ## The step in hand: where a lost mission failed.
+var weak_stage := -1          ## A whole flight that scored too little: the stage that scored least.
 var photo_layer: Control
 var brief: Control
 var lose_layer: Control
@@ -767,7 +768,7 @@ func _start_climb() -> void:
 	hud.build(tr("LAUNCH") + " · SLS · Artemis I", tr("STAGE"), tr("← → lean · W S throttle · Space stage"))
 	hud.add_time_warp(1.0)
 	hud.add_readout("alt", tr("Height"))
-	hud.add_readout("speed", tr("Speed"))
+	hud.add_readout("speed", tr("Speed with Earth's spin"))
 	hud.add_gauge("orbit", tr("Speed toward orbit"), 2.0, 2.0, Kit.C_ACCENT)
 	hud.add_gauge("fuel", tr("Fuel in this stage"), 2.0, 2.0, Kit.C_GOLD)
 	hud.add_gauge("stress", tr("Stress on the structure"), 0.45, 0.85, Kit.C_OK)
@@ -802,7 +803,7 @@ func _climb(delta: float) -> void:
 	model.autopilot = hud.autopilot
 	hud.cap_warp(10.0, tr("engine on"))
 	# time runs by itself: liftoff and Max Q in real time, then ten times faster, real time again for each staging
-	var calm: bool = model.t > 75.0 and model.fuel() > 0.07 and model.stress < Ascent.STRESS_WARN and model.orbit_progress() < 0.97 and not model.wants_stage()
+	var calm: bool = model.t > 75.0 and model.burn_left() > 10.0 and model.stress < Ascent.STRESS_WARN and model.orbit_progress() < 0.97 and not model.wants_stage()
 	var want_w := 10.0 if calm else 1.0
 	# the pilot's own choice of ×1 or ×10 stays; until they choose, the screen picks
 	if not pilot_warp and hud.warp != want_w:
@@ -1514,6 +1515,8 @@ func _show_result() -> void:
 	big_sub.text = ""
 	var total := _score()
 	if total < float(Fl.D.score.need):
+		var q := [_launch_q(), _flyby_q(), _entry_q()]
+		weak_stage = q.find(q.min())
 		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(Fl.D.score.need)])
 		result_shown = false
 		return
@@ -1700,19 +1703,19 @@ func process(delta: float) -> void:
 
 
 func _stages_ui() -> void:
-	var cur := 0
+	var cur := stage_at   # maps, cabin scenes and a lost mission stay on the stage they came from
 	match phase:
 		"brief", "count", "ascent":
 			cur = 0
 		"to_moon", "flyby", "earth", "far":
 			cur = 1
-		"entry", "chutes":
+		"entry", "chutes", "splash":
 			cur = 2
-		"lost":
-			cur = stage_at
-		_:
+		"done":
 			cur = 3
-	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost")
+	if weak_stage >= 0:
+		cur = 3
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", [], [weak_stage])
 
 
 func _unhandled_input(e: InputEvent) -> void:

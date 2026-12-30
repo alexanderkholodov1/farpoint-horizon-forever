@@ -704,6 +704,7 @@ func _show_result() -> void:
 	hint.text = ""
 	var total := _score()
 	if total < float(A.D.score.need):
+		stage_at = 3
 		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)], RetryHints.fail("dart", "measure"), locked_at)
 		result_shown = false
 		return
