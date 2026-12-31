@@ -37,6 +37,8 @@ if ! g push -q --force-with-lease="web-data:$was" "$remote" web-data; then
   [ "${2:-1}" -lt 4 ] || { echo "web-data could not be written" >&2; exit 1; }
   cd "$root"; rm -rf "$work"; exec bash tools/dev/publish-data.sh "$channel" $((${2:-1} + 1))
 fi
+# A push made with a workflow's own token starts no GitHub Pages build (GitHub's docs on GITHUB_TOKEN): ask for one.
+[ -z "${CI:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ] || gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
 
 # Cloudflare gets the whole branch each time. If another channel wrote the branch meanwhile, its pieces go too.
 while :; do
