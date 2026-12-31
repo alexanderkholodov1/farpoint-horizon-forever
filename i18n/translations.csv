@@ -522,7 +522,7 @@ Height,Altura
 Speed,Velocidad
 Speed toward orbit,Velocidad para la órbita
 Fuel in this stage,Combustible en esta etapa
-Stress on the structure,Esfuerzo en la estructura
+Stress on the structure,Esfuerzo estructural
 The bot pilot is flying. Touch the arrows or the throttle to take the controls.,El piloto bot está volando. Toca las flechas o la potencia para tomar los mandos.
 "Your rocket, your stick. Lean with ← → to keep the needle on the green marker, W and S move the throttle, Space drops what is empty.","Tu cohete, tus mandos. Inclina con ← → para mantener la aguja en la marca verde; W y S mueven la potencia; Espacio suelta lo que está vacío."
 Launching east from the equator: the Earth's spin gives you %d m/s for free.,Lanzando hacia el este desde el ecuador: el giro de la Tierra te regala %d m/s.
@@ -602,7 +602,7 @@ Same screen,Misma pantalla
 Online,En línea
 You take one station. Three bots take the others and work with you.,Tomas una estación. Tres bots toman las otras y trabajan contigo.
 "Two to four people on one computer, passing the screen. Free stations get a bot.","De dos a cuatro personas en un computador, pasándose la pantalla. Las estaciones libres reciben un bot."
-"Create a room, share its code, and up to four friends join from their own browsers.","Crea una sala, comparte su código y hasta cuatro amigos se unen desde sus navegadores."
+"Create a room, share its code, and up to three friends join from their own browsers.","Crea una sala, comparte su código y hasta tres amigos se unen desde sus navegadores."
 Pick your station,Elige tu estación
 "You run one station. The bots take the other three, and you can open any station and change what a bot chose.",Manejas una estación. Los bots toman las otras tres y puedes abrir cualquier estación y cambiar lo que eligió un bot.
 Take this station,Tomar esta estación

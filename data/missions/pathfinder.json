@@ -29,6 +29,13 @@
   "length": 3.0,
   "speed": 0.35
  },
+ "touch": {
+  "steady": "Steady the lander on its bridle: ◀ and ▶ against the swing.",
+  "fire": "Tap ROCKETS to fire them",
+  "cut": "Tap CUT to cut the bridle",
+  "steer": "Steer the ball away from the big rocks with ◀ and ▶. Inti is counting.",
+  "drive": "Drive Sojourner down the ramp: hold ROLL ▲, and ◀ ▶ to stay in the middle."
+ },
  "texts": {
   "steady": "Steady the lander on its bridle: move the mouse left and right (or A/D) against the swing.",
   "fire": "Press Space to fire the rockets",

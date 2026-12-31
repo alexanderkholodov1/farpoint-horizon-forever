@@ -1,0 +1,13 @@
+--- a/drivers/gles3/rasterizer_scene_gles3.cpp
++++ b/drivers/gles3/rasterizer_scene_gles3.cpp
+@@ -4614,8 +4614,9 @@
+ 			global_defines += "\n#define SPECULAR_OCCLUSION_DISABLED\n";
+ 		}
+ 		material_storage->shaders.scene_shader.initialize(global_defines);
++		// Farpoint HORIZON: not bound here. Binding compiles it with every kind of light on, about 4 s of every start
++		// through ANGLE/Direct3D, and nothing is ever drawn with it.
+ 		scene_globals.shader_default_version = material_storage->shaders.scene_shader.version_create();
+-		material_storage->shaders.scene_shader.version_bind_shader(scene_globals.shader_default_version, SceneShaderGLES3::MODE_COLOR);
+ 	}
+ 
+ 	{

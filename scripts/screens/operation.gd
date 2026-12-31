@@ -138,6 +138,7 @@ func _build_ui() -> void:
 		tp.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	else:
 		Kit.place(tp, 1, 1, 1, 1, -520, -236, -Kit.MARGIN, -Kit.MARGIN)
+		tp.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(tp)
 	var tb := Kit.vbox(Kit.GAP)
 	tp.add_child(tb)
@@ -148,6 +149,8 @@ func _build_ui() -> void:
 		var b := Kit.choice("×%d" % int(SPEEDS[i]), false, func(): _set_speed(i), 80)
 		speed_btns.append(b)
 		row.add_child(b)
+	if Kit.compact or Kit.touch():
+		row.add_child(Kit.pause_btn())
 	time_note = Kit.lbl("", Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)
 	tb.add_child(time_note)
 	orbit_note = Kit.lbl("", Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)

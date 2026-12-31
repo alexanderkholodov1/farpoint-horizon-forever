@@ -82,7 +82,7 @@ func setup(c: Dictionary, all_channels: Dictionary, after: String, seed_value :=
 	add_child(Kit.lbl(tr("After \"%s\", one of these readings from the craft looks wrong.") % after, Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	step_lbl = Kit.caps("")
 	add_child(step_lbl)
-	status = Kit.lbl(tr("Watch the lines: which one is not behaving? Click it."), Kit.T_BODY, Kit.C_ACCENT, Kit.FONT_R, true)
+	status = Kit.lbl(Kit.by_hand(tr("Watch the lines: which one is not behaving? Click it."), tr("Watch the lines: which one is not behaving? Tap it.")), Kit.T_BODY, Kit.C_ACCENT, Kit.FONT_R, true)
 	add_child(status)
 	for i in chans.size():
 		hist.append([])

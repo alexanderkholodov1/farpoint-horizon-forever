@@ -11,6 +11,7 @@ extends Node3D
 ##   var a = CuyActor.new(); a.id = "killa"; add_child(a); a.set_mood("worried"); a.act = "think"; a.talking = true
 
 ## Parts that move with the head (the start of each node's name).
+const Space := preload("res://scripts/world/space_builder.gd")
 const HEAD_PARTS := ["Head", "Brow", "Eye", "Glint", "Mouth", "Nose", "Whisker", "Ear", "Lid", "Tuft", "Goggle",
 	"Headband", "CupRim", "Mic"]
 
@@ -102,8 +103,6 @@ var _face_z := 0.2
 
 func _ready() -> void:
 	var path := "res://assets/models/crew/crew_%s_rig.glb" % id
-	if not ResourceLoader.exists(path):
-		path = "res://assets/models/crew/crew_%s_meshy.glb" % id
 	if not ResourceLoader.exists(path):
 		return
 	model = load(path).instantiate()
@@ -444,5 +443,12 @@ static func paint(n: Node) -> void:
 				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 				out.surface_set_material(out.get_surface_count() - 1, mat)
 			mi.mesh = out
+		# their bodies are closed shapes: only the outside is drawn, with the one shader the sets use
+		for k in mi.mesh.get_surface_count():
+			var own := mi.get_active_material(k)
+			if own is StandardMaterial3D:
+				own = Space.one_shader(own.duplicate())
+				own.cull_mode = BaseMaterial3D.CULL_BACK
+				mi.set_surface_override_material(k, own)
 	for c in n.get_children():
 		paint(c)

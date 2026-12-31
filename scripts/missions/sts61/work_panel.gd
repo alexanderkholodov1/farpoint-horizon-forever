@@ -15,6 +15,8 @@ const Kit := preload("res://scripts/ui/kit.gd")
 const W := 760.0
 const H := 330.0
 
+const AIM_LOCK := 0.1    ## Radians off its instrument at which a mirror's beam still counts (ours).
+const AIM_DIST := 140.0  ## From a mirror to its instrument on the panel.
 var mode := "drag"
 var count := 2                ## Pieces, bolts or mirrors.
 var colour := Color(0.8, 0.8, 0.8)
@@ -68,6 +70,7 @@ func setup(m: String, n: int, col: Color, title: String) -> void:
 	done = false
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	clip_contents = mode == "aim"   # a beam turned far away ends at the panel's edge
 	match mode:
 		"drag":
 			pieces.clear()
@@ -77,7 +80,7 @@ func setup(m: String, n: int, col: Color, title: String) -> void:
 			for i in n:
 				pieces.append({"pos": Vector2(70 + (i % 2) * 70, 70 + (i / 2) * 56 + rng.randf_range(-6, 6)), "vel": Vector2.ZERO, "slot": -1})
 				slots.append(Vector2(380 + (i % cols) * (300.0 / cols) + 40, 110 + (i / cols) * (150.0 / maxf(rows, 1))))
-			_help = TranslationServer.translate("Drag each piece into a slot. Let go away from a slot and it floats off. (Space places one)")
+			_help = Kit.by_hand(TranslationServer.translate("Drag each piece into a slot. Let go away from a slot and it floats off. (Space places one)"), TranslationServer.translate("Drag each piece into a slot. Let go away from a slot and it floats off."))
 		"screw":
 			bolts.clear()
 			for i in n:
@@ -85,25 +88,25 @@ func setup(m: String, n: int, col: Color, title: String) -> void:
 				bolts.append({"pos": Vector2(W * 0.5, H * 0.5 + 10) + Vector2(cos(a), sin(a)) * 95.0, "turns": 0.0})
 			bolt = 0
 			has_angle = false
-			_help = TranslationServer.translate("Circle the mouse around the lit bolt to turn it out. (or hold Space)")
+			_help = Kit.by_hand(TranslationServer.translate("Circle the mouse around the lit bolt to turn it out. (or hold Space)"), TranslationServer.translate("Circle your finger around the lit bolt to turn it out."))
 		"unroll":
 			edge = 0.0
 			tension = 0.0
 			snag_t = 0.0
-			_help = TranslationServer.translate("Hold the edge and pull it right, steady: too fast and the blanket snags. (or hold →)")
+			_help = Kit.by_hand(TranslationServer.translate("Hold the edge and pull it right, steady: too fast and the blanket snags. (or hold →)"), TranslationServer.translate("Hold the edge and pull it right, steady: too fast and the blanket snags."))
 		"slide":
 			depth = 0.0
 			offset = 0.0
 			drift = rng.randf_range(-1, 1)
 			bump_t = 0.0
 			sparks.clear()
-			_help = TranslationServer.translate("Keep the camera between the rails while it slides in: move the mouse left and right. (or A/D)")
+			_help = Kit.by_hand(TranslationServer.translate("Keep the camera between the rails while it slides in: move the mouse left and right. (or A/D)"), TranslationServer.translate("Keep the camera between the rails while it slides in: ◀ and ▶."))
 		"aim":
 			angles.clear()
 			targets.clear()
 			for i in n:
 				angles.append(rng.randf_range(-0.9, 0.9))
-				targets.append(rng.randf_range(-0.6, 0.6))
+				targets.append(rng.randf_range(-0.4, 0.4))   # every instrument inside the panel
 				while absf(targets[i] - angles[i]) < 0.35:
 					angles[i] = rng.randf_range(-0.9, 0.9)
 			mirror = 0
@@ -254,7 +257,7 @@ func _pull(amount: float, speed: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not done:
+	if not done and is_visible_in_tree():   # a job put away (out of time) does not go on by itself
 		match mode:
 			"drag":
 				for i in pieces.size():
@@ -306,7 +309,7 @@ func _process(delta: float) -> void:
 					angles[mirror] = clampf(angles[mirror] + delta * 0.6, -1.2, 1.2)
 				if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S):
 					angles[mirror] = clampf(angles[mirror] - delta * 0.6, -1.2, 1.2)
-				if absf(angles[mirror] - targets[mirror]) < 0.05:
+				if absf(angles[mirror] - targets[mirror]) < AIM_LOCK:
 					lock_t += delta
 					if lock_t > 0.45:
 						Kit.UiSound.play("snap")
@@ -444,19 +447,20 @@ func _draw_slide() -> void:
 
 func _draw_aim() -> void:
 	# light comes down from Hubble's mirror; each COSTAR mirror bounces it sideways to an instrument
-	var src := Vector2(200, 50)
+	var src := Vector2(80, 50)
 	for i in angles.size():
-		var m := Vector2(200 + i * 200, 150 + i * 30)
+		var m := Vector2(80 + i * 230, 135 + i * 20)
 		var lit := i == mirror and not done
 		var locked := i < mirror or done
 		draw_line(Vector2(m.x, 40), m, Color(1.0, 0.95, 0.7, 0.7), 3.0)
 		var a: float = angles[i]
 		var dir := Vector2(1, 0).rotated(-a)
-		var hitp := m + dir * 330.0
-		draw_line(m, hitp, Color(1.0, 0.9, 0.5, 0.9 if lit or locked else 0.4), 3.0 if lit else 2.0)
-		var tgt := m + Vector2(1, 0).rotated(-targets[i]) * 300.0
-		draw_rect(Rect2(tgt - Vector2(22, 16), Vector2(44, 32)), Kit.C_OK if locked else Color(0.6, 0.62, 0.68), true)
-		draw_string(Kit.FONT_B, tgt + Vector2(-40, 32), TranslationServer.translate("Instrument"), HORIZONTAL_ALIGNMENT_CENTER, 80, Kit.T_SMALL, Kit.C_DIM)
+		var hitp := m + dir * (AIM_DIST + 40.0)
+		draw_line(m, hitp, Color(1.0, 0.9, 0.5, 0.9 if lit or locked else 0.15), 3.0 if lit else 2.0)   # not its turn: faint
+		var tgt := m + Vector2(1, 0).rotated(-targets[i]) * AIM_DIST
+		var half := Vector2(22, AIM_DIST * AIM_LOCK)   # the box is what the beam must touch: drawn as wide as it counts
+		draw_rect(Rect2(tgt - half, half * 2.0), Kit.C_OK if locked else (Kit.C_GOLD if lit else Color(0.6, 0.62, 0.68, 0.5)), true)
+		draw_string(Kit.FONT_B, tgt + Vector2(-40, half.y + 14.0), TranslationServer.translate("Instrument"), HORIZONTAL_ALIGNMENT_CENTER, 80, Kit.T_SMALL, Kit.C_DIM)
 		var mm := Vector2(0, 26).rotated(-a * 0.5)
 		draw_line(m - mm, m + mm, Kit.C_GOLD if lit else (Kit.C_OK if locked else Color(0.8, 0.8, 0.85)), 6.0)
 		if lit:

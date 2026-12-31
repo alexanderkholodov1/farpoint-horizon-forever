@@ -16,7 +16,7 @@
    {"who": "inti", "mood": "determined", "act": "point", "shot": "two", "text": "Exactly. Guinea pigs go first."},
    {"who": "wayra", "mood": "calm", "act": "talk", "acts": {"rumi": "idle", "inti": "idle"}, "text": "I will go to Houston and sit by the radio. Someone has to answer when you call."},
    {"who": "killa", "mood": "happy", "all": "happy", "act": "cheer", "acts": {"inti": "cheer"}, "shot": "wide", "text": "Florida, here we come!"},
-   {"who": "narrator", "shot": "moon", "acts": {"killa": "idle", "inti": "idle"}, "text": "They were small. Nobody would notice four stowaways."}
+   {"who": "narrator", "shot": "moon", "acts": {"killa": "idle", "inti": "idle"}, "text": "Three stowaways, and one at the radio. Who would notice them?"}
   ],
   "journey": [
    {"set": "pad", "title": "A few days later", "sub": "Kennedy Space Center, Florida", "shot": "pad_wide", "wait": 4.0},

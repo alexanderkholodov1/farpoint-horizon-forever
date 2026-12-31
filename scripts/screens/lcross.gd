@@ -18,6 +18,7 @@ const Impact := preload("res://scripts/missions/lcross/impact.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const Space := preload("res://scripts/world/space_builder.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const VIEW_DIR := Vector3(0.18, 1.0, 0.5)   ## From the impact point toward the falling craft (our simplification).
 
 var I: Impact
@@ -54,6 +55,8 @@ var dive_sum := 0.0
 var dive_n := 0
 var stage_rows: Array = []
 var stage_names: Array = []
+var stage_at := 0             ## The step in hand: where a lost mission failed.
+var weak_stage := -1          ## A whole flight with too little data: the step that lost most of it.
 var arm_panel: PanelContainer
 var arm_tiles: Array = []
 var meter: Control
@@ -75,6 +78,8 @@ var speed_lbl: Label
 var who_chip: PanelContainer
 var radio: Label
 var hint: Label
+var head: Control              ## The chapter's title, top left.
+var clock_card: Control        ## The panel with the clock, top middle.
 var hint_panel: PanelContainer
 var big: Label
 var big_sub: Label
@@ -97,6 +102,7 @@ var cross: Control
 var tags: Control
 var brief: Control
 var lose_layer: Control
+var lost_at := {}               ## The stage that failed and what it needs to start again there (#30); {} for none.
 
 
 func enter(args: Dictionary) -> void:
@@ -104,7 +110,7 @@ func enter(args: Dictionary) -> void:
 	then_scenes = args.get("then", [])
 	back = args.get("back", "menu")
 	I = Impact.new()
-	T = I.D.texts
+	T = Kit.texts_by_hand(I.D)
 	saved = Sets.save_world(world)
 	world.cam_free = false
 	_build_world()
@@ -112,9 +118,24 @@ func enter(args: Dictionary) -> void:
 	_build_ui()
 	impact_at = Vector3(I.point.x, 0.0, I.point.y)
 	_say("Wayra", tr("Separation at 01:50 UT. The Centaur is ours to aim, nine hours and forty minutes before it hits."))
-	_show_brief()
+	var resume: Dictionary = args.get("resume", {})
+	if resume.get("stage", "") == "instruments":
+		_resume_instruments(resume)
+	else:
+		_show_brief()
 	_phone_layout()
 	TouchKeys.attach(self)
+
+
+## Try again from the instruments (#30): the Centaur keeps the aim that hit Cabeus's dark floor; a short warp, then
+## the instruments, the flash, the plume and the dive are all played again (they all make the data).
+func _resume_instruments(r: Dictionary) -> void:
+	I.point = Vector2(float(r.x), float(r.y))
+	I.used = float(r.used)
+	_release()
+	t = float(I.P.warp_to_s) - 2.0 * float(I.P.warp)
+	var back_in := RetryHints.resumed("lcross")
+	_say(back_in.who, back_in.text)
 
 
 func exit() -> void:
@@ -171,7 +192,7 @@ func _build_world() -> void:
 	moon.mesh = sm
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mm.albedo_texture = Space.MOON_COLOR
+	mm.albedo_texture = Space.moon_color()
 	mm.albedo_color = Color(0.16, 0.16, 0.17)
 	moon.material_override = mm
 	moon.position = Vector3(0, -R, 0)
@@ -357,16 +378,17 @@ void fragment() {
 	tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tags)
-	var head := Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 560, 100)
+	head = Kit.vbox(2)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 560, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 4 · LCROSS · October 9, 2009"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
 	head.add_child(over)
-	head_title = Kit.lbl(tr("Aim at Cabeus"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)
+	head_title = Kit.over_scene(Kit.lbl(tr("Aim at Cabeus"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	head.add_child(head_title)
 	# the clock, top middle
 	var cp := Kit.panel_box(Kit.PAD)
+	clock_card = cp
 	Kit.place(cp, 0.5, 0, 0.5, 0, -190, Kit.MARGIN, 190, Kit.MARGIN + 130)
 	add_child(cp)
 	var cv := Kit.vbox(0)
@@ -395,6 +417,7 @@ void fragment() {
 	hh.add_child(who_chip)
 	hh.add_child(Kit.lbl(tr("Mission control"), Kit.T_SMALL, Kit.C_DIM))
 	radio = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
+	Kit.fade_when_read(radio)
 	radio.custom_minimum_size.x = 380
 	hv.add_child(radio)
 	# the aim: NASA's map of the south pole
@@ -433,7 +456,7 @@ void fragment() {
 	add_child(arm_panel)
 	var av := Kit.vbox(6)
 	arm_panel.add_child(av)
-	var at := Kit.caps(tr("Turn on the instruments: press the number when it lights up"))
+	var at := Kit.caps(Kit.by_hand(tr("Turn on the instruments: press the number when it lights up"), tr("Turn on the instruments: tap each one when it lights up")))
 	at.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	av.add_child(at)
 	var ah := Kit.hbox(8)
@@ -480,7 +503,7 @@ void fragment() {
 	iv.add_child(combo_lbl)
 	side_panel.visible = false
 	# what to do now, bottom left
-	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_ON_DARK, Kit.FONT_B, true)
+	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_TEXT, Kit.FONT_B, true)   # on a card: the appearance's text
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_panel = _card()
@@ -532,12 +555,17 @@ void fragment() {
 
 func _say(who: String, text: String) -> void:
 	radio.text = text
+	Kit.said(radio)
 	var l := who_chip.get_child(0) as Label
 	if l:
 		l.text = who
 
 
+var big_t := 0.0               ## Seconds the headline has been up.
+
+
 func _shout(a: String, b := "", col := Kit.C_GOLD) -> void:
+	big_t = 0.0
 	big.text = a
 	big_sub.text = b
 	big.add_theme_color_override("font_color", col)
@@ -569,16 +597,16 @@ func _show_brief() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	brief.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -320, 440, 320)
+	Kit.center_card(p, 880)
 	brief.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
 	v.add_child(Kit.caps(tr("How to play")))
 	v.add_child(Kit.lbl(tr("Two crashes, on purpose"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
-	for row in [["1", tr("Aim the Centaur at Cabeus's dark floor"), tr("WASD or the arrows: small burns. Ice hides in the shadow.")],
-			["2", tr("Turn on the instruments"), tr("Keys 1 to 6, each when it lights up, before the impact.")],
-			["3", tr("Catch the flash"), tr("SPACE at the peak of the impact's light.")],
-			["4", tr("Catch the ice in the plume"), tr("Chase the blue glints with the crosshair (mouse or WASD), SPACE. Grey ones are dust: leave them.")],
+	for row in [["1", tr("Aim the Centaur at Cabeus's dark floor"), Kit.by_hand(tr("WASD or the arrows: small burns. Ice hides in the shadow."), tr("Small burns with the arrows. Ice hides in the shadow."))],
+			["2", tr("Turn on the instruments"), Kit.by_hand(tr("Keys 1 to 6, each when it lights up, before the impact."), tr("Six of them, each when it lights up, before the impact."))],
+			["3", tr("Catch the flash"), Kit.by_hand(tr("SPACE at the peak of the impact's light."), tr("Tap PEAK! at the brightest moment of the impact."))],
+			["4", tr("Catch the ice in the plume"), Kit.by_hand(tr("Chase the blue glints with the crosshair (mouse or WASD), SPACE. Grey ones are dust: leave them."), tr("Move the crosshair onto the blue glints and CATCH them. Grey ones are dust: leave them."))],
 			["5", tr("Dive onto the crater"), tr("Steer our craft onto the Centaur's fresh crater, 20 m wide.")]]:
 		var h := Kit.hbox(Kit.PAD)
 		v.add_child(h)
@@ -643,8 +671,10 @@ func _impact() -> void:
 	thump.play()
 	Kit.UiSound.play("whoosh")
 	if verdict != "in":
-		_lose(tr(T.missed if verdict == "missed" else T.sunlit), tr(T.missed_sub if verdict == "missed" else T.sunlit_sub))
+		stage_at = 0   # the aim failed, though it only shows at the impact
+		_lose(tr(T.missed if verdict == "missed" else T.sunlit), tr(T.missed_sub if verdict == "missed" else T.sunlit_sub), RetryHints.fail("lcross", "aim"))
 		return
+	RetryHints.passed("lcross", "aim")
 	plume.visible = true
 	side_panel.visible = true
 	arm_panel.visible = false
@@ -889,7 +919,7 @@ func _four(delta: float, dt_sim: float) -> void:
 	(spectrum as Spectrum).water = I.flash(t) * (1.0 if near else 0.25)
 	(spectrum as Spectrum).t = _t
 	if ng[0] != null and ng[0].ice:
-		now_lbl.text = tr("ICE! SPACE!") if near else tr("Ice glint! Chase it!")
+		now_lbl.text = Kit.by_hand(tr("ICE! SPACE!"), tr("ICE! CATCH!")) if near else tr("Ice glint! Chase it!")
 		now_lbl.add_theme_color_override("font_color", Kit.C_GOLD if near else Kit.C_ACCENT)
 	elif ng[0] != null and near:
 		now_lbl.text = tr("Dust: let it go")
@@ -953,8 +983,16 @@ func _end() -> void:
 		(gl.node as Node3D).queue_free()
 	glints.clear()
 	if _data() < float(I.D.stages.need):
-		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)])
+		var w: Dictionary = I.D.stages.weights
+		weak_stage = Kit.weakest({
+			1: float(w.instruments) * (1.0 - float(_armed_n()) / float(I.D.stages.instruments.size())),
+			2: float(w.flash) * (1.0 - maxf(flash_q, 0.0)),
+			3: float(w.ice) * (1.0 - minf(float(I.readings) / float(I.D.stages.ice_full), 1.0)),
+			4: float(w.dive) * (1.0 - clampf(_dive_q(), 0.0, 1.0))})
+		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Data sent: %d%% of %d%% needed.") % [int(_data()), int(I.D.stages.need)], RetryHints.fail("lcross", "data"),
+				{"stage": "instruments", "x": I.point.x, "y": I.point.y, "used": I.used})
 		return
+	RetryHints.passed("lcross", "data")
 	_shout(tr(T.end), tr(T.end_sub))
 	hint.text = ""
 	_say("Wayra", tr("Signal lost at 11:35:36 UT. Just as planned. Data is home."))
@@ -974,17 +1012,28 @@ func _stages_ui() -> void:
 			cur = 3
 		"dive":
 			cur = 4
+		"lost":
+			cur = stage_at
 		_:
 			cur = 5
-	for i in stage_rows.size():
-		var l: Label = stage_rows[i]
-		l.text = ("✓  " if i < cur else ("▶  " if i == cur else "·  ")) + stage_names[i]
-		l.add_theme_color_override("font_color", Kit.C_OK if i < cur else (Kit.C_GOLD if i == cur else Kit.C_DIM))
+	var missed := []   # gone by without doing it: no tick for it (#4)
+	if not armed.has("on"):
+		missed.append(1)
+	if I.used_pulse.is_empty():
+		missed.append(3)
+	if flash_q <= 0.0:
+		missed.append(2)
+	if weak_stage >= 0 and phase == "lost":
+		cur = stage_rows.size()   # all flown: the × goes on the weak one
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed, [weak_stage])
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason. `at`: the stage to start again
+## from (#30), {} when the mission starts again from the top.
+func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	phase = "lost"
+	lost_at = at
 	phase_t = 0.0
 	Kit.UiSound.play("error")
 	hint.text = ""
@@ -1011,18 +1060,38 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
+	var again := Kit.btn(tr("Try this stage again  ·  Enter") if not at.is_empty() else tr("Try again  ·  Enter"), _again_here, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	if not at.is_empty():
+		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
 
+## The whole mission again, from the briefing.
 func _again() -> void:
 	go("lcross", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## Again from the stage that failed (#30), or from the top when it was the first.
+func _again_here() -> void:
+	if lost_at.is_empty():
+		_again()
+		return
+	go("lcross", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -1041,7 +1110,7 @@ func _show_result() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -270, 440, 270)
+	Kit.center_card(p, 880)
 	add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -1086,6 +1155,10 @@ func _show_result() -> void:
 func process(delta: float) -> void:
 	_t += delta
 	phase_t += delta
+	big_t += delta
+	if big_t > 3.5 and big.text != "":   # it never sits over what there is to watch
+		big.text = ""
+		big_sub.text = ""
 	flash.color.a = maxf(0.0, flash.color.a - delta * 1.1)
 	var sp := 1.0
 	var dt_sim := 0.0
@@ -1115,7 +1188,8 @@ func process(delta: float) -> void:
 				t = 0.0
 				_impact()
 		"flash":
-			t += delta * float(I.D.stages.flash_slow)
+			sp = float(I.D.stages.flash_slow)
+			t += delta * sp
 			(meter as FlashMeter).level = _flash_level(phase_t)
 			if phase_t > float(I.D.stages.flash_wait_s):
 				if flash_q < 0.0:
@@ -1141,8 +1215,8 @@ func process(delta: float) -> void:
 			if phase_t > 3.0 and not result_shown:
 				phase = "done"
 				_show_result()
-	speed_lbl.text = tr("Real time") if sp <= 1.0 else (tr(T.fast) if phase == "four" else tr("Time x%d") % int(sp))
-	if phase in ["warp", "fall", "four", "end", "done"]:
+	speed_lbl.text = tr("Real time") if sp == 1.0 else (tr("Slow motion") if sp < 1.0 else (tr(T.fast) if phase == "four" else tr("Time x%d") % int(sp)))
+	if phase in ["warp", "fall", "flash", "dive", "four", "end", "done"]:
 		clock_lbl.text = I.ut(minf(t, float(I.P.gap_s)))
 		clock_sub.text = tr("Our craft: %d km above the Moon") % int(I.shepherd_alt(t))
 	elif phase == "aim" or phase == "brief":
@@ -1251,7 +1325,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			return
 	elif phase == "lost":
-		if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_R:
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			_again_here()
+		elif k == KEY_R:
 			_again()
 		else:
 			return
@@ -1270,8 +1346,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				if not e.echo:
 					_release()
-			KEY_ESCAPE:
-				go(back)
 			_:
 				return
 	elif phase == "four" and not e.echo and k == KEY_SPACE:
@@ -1281,8 +1355,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			_flash_result(phase_t)
 	elif phase == "fall" and not e.echo and k >= KEY_1 and k <= KEY_6:
 		_arm_key(k - KEY_1)
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -1304,12 +1376,13 @@ class MapView extends Control:
 		var k := s / float(I.A.map_px)
 		var c: Vector2 = o + I.km_to_px(I.cabeus) * k
 		var r: float = I.cabeus_r / I.km_px * k
-		draw_arc(c, r, 0, TAU, 64, Kit.C_ACCENT, 2.0)
-		draw_string(Kit.FONT_B, c + Vector2(-r, -r - 8), TranslationServer.translate("Cabeus  ·  100 km"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_ACCENT)
-		draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
-		draw_circle(o + Vector2(s, s) * 0.5, 3.0, Kit.C_DIM)
+		draw_arc(c, r, 0, TAU, 64, Kit.D_BLUE, 2.0)
+		draw_string(Kit.FONT_B, c + Vector2(-r, -r - 8), TranslationServer.translate("Cabeus  ·  100 km"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_BLUE)
+		if not Kit.compact:   # the small map has room for the two names that matter
+			draw_string(Kit.FONT_B, o + Vector2(s * 0.5 + 6, s * 0.5 - 6), TranslationServer.translate("South pole"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_DIM)
+		draw_circle(o + Vector2(s, s) * 0.5, 3.0, Kit.D_DIM)
 		var p: Vector2 = o + I.km_to_px(I.point) * k
-		var col: Color = Kit.C_OK if I.verdict() == "in" else Kit.C_BAD
+		var col: Color = Kit.D_OK if I.verdict() == "in" else Kit.D_BAD
 		var pulse := 1.0 + 0.15 * sin(Time.get_ticks_msec() * 0.008)
 		draw_arc(p, 10.0 * pulse, 0, TAU, 24, col, 2.5)
 		draw_arc(p, 18.0 * pulse, 0, TAU, 24, Color(col, 0.35), 1.5)
@@ -1446,23 +1519,31 @@ func _phone_layout() -> void:
 		return
 	if not stage_rows.is_empty():
 		(stage_rows[0] as Control).get_parent().get_parent().visible = false
-	var radio_card: Control = radio.get_parent().get_parent()
-	Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 330, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 50)
-	radio.custom_minimum_size.x = 300
-	radio.add_theme_font_size_override("font_size", Kit.T_BODY)
+	Kit.phone_top(head, clock_card, radio.get_parent().get_parent(), radio)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -250, -30, 250, 30)
+	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
+	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
 	hint.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(now_panel, 0.5, 1, 0.5, 1, -10, -210, 10, -160)
 	now_lbl.add_theme_font_size_override("font_size", Kit.T_ACTION + 2)
 	# the map of the south pole, smaller, clear of the radio and the buttons
 	# while aiming the map takes the top middle; the clock steps aside (it shows only the separation's time then)
-	Kit.place(map_panel, 0.5, 0, 0.5, 0, -160, 8, 160, 330)
-	map_view.custom_minimum_size = Vector2(176, 176)
+	Kit.place(map_panel, 0, 0, 0, 0, Kit.MARGIN, 58, Kit.MARGIN + 290, 58)
+	map_view.custom_minimum_size = Vector2(150, 150)
+	map_panel.visibility_changed.connect(func():   # beside the map while it is there
+		if map_panel.visible:
+			Kit.place(hint_panel, 0, 1, 1, 1, 310, -150, -Kit.MARGIN, -96)
+		else:
+			Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96))
+	if map_panel.visible:
+		map_panel.visibility_changed.emit()
 	aim_info.add_theme_font_size_override("font_size", Kit.T_SMALL)
 	for c in map_view.get_parent().get_children():
 		if c is Label:
 			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			(c as Label).custom_minimum_size.x = 290
+			(c as Label).custom_minimum_size.x = 260
 			(c as Label).add_theme_font_size_override("font_size", Kit.T_SMALL - 1)
 	Kit.place(side_panel, 1, 1, 1, 1, -Kit.MARGIN - 300, -Kit.MARGIN - 230, -Kit.MARGIN, -Kit.MARGIN - 96)
 	spectrum.custom_minimum_size = Vector2(280, 60)

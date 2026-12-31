@@ -19,10 +19,18 @@
   function push(m) { queue.push(JSON.stringify(m)); }
   function fail(e) { push({ t: "error", text: String((e && e.message) || e) }); }
   function room(code) { return db.ref("rooms/" + code); }
+  // Puts the player in the room, and again each time a lost connection comes back: the database takes a player out when
+  // the connection drops, and nothing else would put them back.
   function member(code, pid, name) {
     const ref = room(code).child("members/" + pid);
-    ref.onDisconnect().remove();
-    return ref.set({ name: String(name).slice(0, 24), seen: Date.now() });
+    function enter() {
+      ref.onDisconnect().remove();
+      return ref.set({ name: String(name).slice(0, 24), seen: Date.now() });
+    }
+    const link = db.ref(".info/connected");
+    const on = link.on("value", function (s) { if (s.val()) enter().catch(fail); });
+    subs.push(function () { link.off("value", on); });
+    return enter();
   }
   function unsub() { while (subs.length) { try { subs.pop()(); } catch (e) {} } }
 

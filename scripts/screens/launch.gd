@@ -144,7 +144,7 @@ func _build_hud() -> void:
 	if GameState.pilot_bot:
 		hud.hint(tr("The bot pilot is flying. Touch the arrows or the throttle to take the controls."))
 	else:
-		hud.hint(tr("Your rocket, your stick. Lean with ← → to keep the needle on the green marker, W and S move the throttle, Space drops what is empty."))
+		hud.hint(Kit.by_hand(tr("Your rocket, your stick. Lean with ← → to keep the needle on the green marker, W and S move the throttle, Space drops what is empty."), tr("Your rocket, your stick. Lean with the arrows to keep the needle on the green marker, slide the throttle, and STAGE drops what is empty.")))
 
 
 func process(delta: float) -> void:
@@ -217,7 +217,7 @@ func _climb(delta: float) -> void:
 			if model.boosters_attached:
 				hud.hint(tr("The boosters are empty. Press STAGE to drop them and fly lighter."))
 			else:
-				hud.message(tr("OUT OF FUEL · STAGE!"), tr("This stage's tank is empty and its engines went quiet. Press SPACE (or STAGE) to drop it and light the next one."), Kit.C_WARN, 3.5)
+				hud.message(tr("OUT OF FUEL · STAGE!"), Kit.by_hand(tr("This stage's tank is empty and its engines went quiet. Press SPACE (or STAGE) to drop it and light the next one."), tr("This stage's tank is empty and its engines went quiet. Tap STAGE to drop it and light the next one.")), Kit.C_WARN, 3.5)
 				hud.hint(tr("Real rockets drop each empty stage: dead weight would only slow you down. If you wait, the flight computer does it for you."))
 				sfx.alarm.play()
 		if stage_wait > (0.6 if hud.autopilot else 3.5):
@@ -624,10 +624,30 @@ func _orbit(delta: float) -> void:
 		rocket.rotate_object_local(Vector3.FORWARD, -0.02 * dt)          # the stage turns away from the craft
 	if phase_t > 9.0 and not leaving:
 		leaving = true
-		var next := "operation"
 		if FlightData.has_landing(mission.scenario) and main.SCREENS.has("flight"):
-			next = "flight"
-		main.go_faded(next, 0.8, 0.8)
+			main.go_faded("flight", 0.8, 0.8)
+		else:
+			main.go_faded("operation", 0.8, 0.8, {}, _climb_leg())
+
+
+## How far each orbit is from the Earth's centre, km: the heights of data/orbits.json over 6,371 km [S8], the Moon's mean
+## distance [S-nssdc-planets] and L2's [S-webb-orbit].
+const ORBIT_KM := {"leo": 6771.0, "sso": 7071.0, "geo": 42157.0, "lunar": 384400.0, "l2": 1.5e6}
+const EARTH_MU := 398600.0      ## km3/s2 [S-nssdc-planets]
+
+## The trip from the parking orbit to the mission's own, not flown on screen: half of the ellipse that joins them
+## (Kepler). Simplified: the Moon's own pull and the shape of the path to L2 are left out.
+func _climb_leg() -> Array:
+	if not ORBIT_KM.has(mission.orbit):
+		return []
+	var a: float = (6371.0 + model.h / 1000.0 + ORBIT_KM[mission.orbit]) / 2.0
+	var minutes: float = PI * sqrt(pow(a, 3.0) / EARTH_MU) / 60.0
+	var how_long: String = tr("%d minutes") % roundi(minutes)
+	if minutes > 2880.0:
+		how_long = tr("%d days") % roundi(minutes / 1440.0)
+	elif minutes > 120.0:
+		how_long = tr("%d hours") % roundi(minutes / 60.0)
+	return [tr("The rest of the climb"), tr("Next stop: %s. The way there takes about %s.") % [tr(str(GameData.ORBITS[mission.orbit].short)), how_long]]
 
 
 func _explode(big_text: String, small_text: String) -> void:

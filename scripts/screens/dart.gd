@@ -16,6 +16,7 @@ const Approach := preload("res://scripts/missions/dart/approach.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const Space := preload("res://scripts/world/space_builder.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const DIDYMOS_AT := Vector3(-0.95, 0.25, -0.7)   ## Didymos from Dimorphos (km): 1.2 km apart, ours.
 const CAM_FOV := 1.0           ## Godot's narrowest camera; DRACO's 0.29 degrees is kept by bringing the eye closer.
 
@@ -31,6 +32,7 @@ var _t := 0.0
 var t := 0.0                   ## Seconds to impact (negative before it).
 var pick := 0                  ## 0 Didymos, 1 Dimorphos (the one the selection ring is on).
 var lock_q := 0.0
+var locked_at := {}             ## DART's time and drift when Dimorphos was locked: where a retry of the steering starts (#30).
 var photo_cm := -1.0
 var photo_tex: ImageTexture
 var pulse_cool := 0.0
@@ -57,6 +59,8 @@ var speed_lbl: Label
 var who_chip: PanelContainer
 var radio: Label
 var hint: Label
+var head: Control              ## The chapter's title, top left.
+var clock_card: Control        ## The panel with the clock, top middle.
 var hint_panel: PanelContainer
 var big: Label
 var big_sub: Label
@@ -74,11 +78,14 @@ var scope: Control
 var fuel_lbl: Label
 var stage_rows: Array = []
 var stage_names: Array = []
+var stage_at := 0             ## The step in hand: where a lost mission failed.
+var weak_stage := -1          ## A whole flight that scored too little: the step that lost most.
 var measure_layer: Control
 var curve_view: Control
 var measure_lbl: Label
 var brief: Control
 var lose_layer: Control
+var lost_at := {}               ## The stage that failed and what it needs to start again there (#30); {} for none.
 
 
 func enter(args: Dictionary) -> void:
@@ -86,7 +93,7 @@ func enter(args: Dictionary) -> void:
 	then_scenes = args.get("then", [])
 	back = args.get("back", "menu")
 	A = Approach.new()
-	T = A.D.texts
+	T = Kit.texts_by_hand(A.D)
 	saved = Sets.save_world(world)
 	world.cam_free = false
 	_build_world()
@@ -94,9 +101,26 @@ func enter(args: Dictionary) -> void:
 	_build_ui()
 	t = float(A.P.start_s)
 	_say("Wayra", tr("Four hours out. DRACO is on. Find the little moon."))
-	_show_brief()
+	var resume: Dictionary = args.get("resume", {})
+	if resume.get("stage", "") == "steer":
+		_resume_steer(resume)
+	else:
+		_show_brief()
 	_phone_layout()
 	TouchKeys.attach(self)
+
+
+## Try again from the steering (#30): Dimorphos is locked, at the same moment and with the same drift as before; the
+## steering, the last picture and the measure are played again (they all make the result).
+func _resume_steer(r: Dictionary) -> void:
+	t = float(r.t)
+	A.offset = Vector2(float(r.ox), float(r.oy))
+	A.vel = Vector2(float(r.vx), float(r.vy))
+	pick = 1
+	_said_split = true
+	_locked()
+	var back_in := RetryHints.resumed("dart")
+	_say(back_in.who, back_in.text)
 
 
 func exit() -> void:
@@ -186,13 +210,13 @@ void fragment() {
 	tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tags)
-	var head := Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 560, 100)
+	head = Kit.vbox(2)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 560, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 5 · DART · September 26, 2022"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
 	head.add_child(over)
-	head_title = Kit.lbl(tr("Push an asteroid"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)
+	head_title = Kit.over_scene(Kit.lbl(tr("Push an asteroid"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	head.add_child(head_title)
 	# the stages, left
 	var stp := _card()
@@ -208,6 +232,7 @@ void fragment() {
 		stage_rows.append(l)
 	# the clock
 	var cp := Kit.panel_box(Kit.PAD)
+	clock_card = cp
 	Kit.place(cp, 0.5, 0, 0.5, 0, -190, Kit.MARGIN, 190, Kit.MARGIN + 130)
 	add_child(cp)
 	var cv := Kit.vbox(0)
@@ -236,6 +261,7 @@ void fragment() {
 	hh.add_child(who_chip)
 	hh.add_child(Kit.lbl(tr("Mission control"), Kit.T_SMALL, Kit.C_DIM))
 	radio = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
+	Kit.fade_when_read(radio)
 	radio.custom_minimum_size.x = 380
 	hv.add_child(radio)
 	# the aim scope: where DART will pass Dimorphos, and the fuel
@@ -253,7 +279,7 @@ void fragment() {
 	sv.add_child(fuel_lbl)
 	scope_panel.visible = false
 	# what to do now
-	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_ON_DARK, Kit.FONT_B, true)
+	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_TEXT, Kit.FONT_B, true)   # on a card: the appearance's text
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_panel = _card()
@@ -294,12 +320,17 @@ void fragment() {
 
 func _say(who: String, text: String) -> void:
 	radio.text = text
+	Kit.said(radio)
 	var l := who_chip.get_child(0) as Label
 	if l:
 		l.text = who
 
 
+var big_t := 0.0               ## Seconds the headline has been up.
+
+
 func _shout(a: String, b := "", col := Kit.C_GOLD) -> void:
+	big_t = 0.0
 	big.text = a
 	big_sub.text = b
 	big.add_theme_color_override("font_color", col)
@@ -326,15 +357,15 @@ func _show_brief() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	brief.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -440, -280, 440, 280)
+	Kit.center_card(p, 880)
 	brief.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
 	v.add_child(Kit.caps(tr("How to play")))
 	v.add_child(Kit.lbl(tr("Push an asteroid"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
-	for row in [["1", tr("Find Dimorphos"), tr("When the dot splits in two, pick the small moon (A/D) and lock it (Enter).")],
-			["2", tr("Steer onto it"), tr("WASD fires small thrusters. Early pulses move the hit far; late ones, little.")],
-			["3", tr("The last picture"), tr("SPACE as late as you dare: the closer, the sharper.")],
+	for row in [["1", tr("Find Dimorphos"), Kit.by_hand(tr("When the dot splits in two, pick the small moon (A/D) and lock it (Enter)."), tr("When the dot splits in two, SWITCH to the small moon and LOCK it."))],
+			["2", tr("Steer onto it"), Kit.by_hand(tr("WASD fires small thrusters. Early pulses move the hit far; late ones, little."), tr("The arrows fire small thrusters. Early pulses move the hit far; late ones, little."))],
+			["3", tr("The last picture"), Kit.by_hand(tr("SPACE as late as you dare: the closer, the sharper."), tr("PHOTO as late as you dare: the closer, the sharper."))],
 			["4", tr("Measure its orbit"), tr("Weeks later, mark the dips in the light to time Dimorphos's orbit.")]]:
 		var h := Kit.hbox(Kit.PAD)
 		v.add_child(h)
@@ -367,9 +398,15 @@ func _lock() -> void:
 		_pop(tr("Still one dot. Wait for it to split."), Kit.C_BAD)
 		return
 	if pick == 0:
-		_lose(tr(T.big), tr(T.big_sub))
+		_lose(tr(T.big), tr(T.big_sub), RetryHints.fail("dart", "lock", "pick"))
 		return
+	RetryHints.passed("dart", "lock")
+	_locked()
+
+
+func _locked() -> void:
 	lock_q = 1.0
+	locked_at = {"stage": "steer", "t": t, "ox": A.offset.x, "oy": A.offset.y, "vx": A.vel.x, "vy": A.vel.y}
 	now_lbl.text = ""
 	phase = "steer"
 	phase_t = 0.0
@@ -412,21 +449,21 @@ func _steer(delta: float) -> void:
 			_say("Rumi", tr("Fuel is out. That is where we hit."))
 	var miss: float = A.miss(t).length()
 	if not A.hits(t):
-		now_lbl.text = tr("OFF TARGET! WASD!")
+		now_lbl.text = Kit.by_hand(tr("OFF TARGET! WASD!"), tr("OFF TARGET! STEER!"))
 		now_lbl.add_theme_color_override("font_color", Kit.C_BAD)
-	elif now_lbl.text == tr("OFF TARGET! WASD!"):
+	elif now_lbl.text == Kit.by_hand(tr("OFF TARGET! WASD!"), tr("OFF TARGET! STEER!")):
 		now_lbl.text = ""
 	flash.color = Color(1.0, 0.1, 0.05, maxf(flash.color.a, 0.18 * alarm_t)) if alarm_t > 0.0 else flash.color
 	fuel_lbl.text = tr("Fuel: %d%% · miss: %d m") % [int(100.0 * (1.0 - A.used / float(A.P.budget_pulses))), int(miss)]
 	fuel_lbl.add_theme_color_override("font_color", Kit.C_OK if A.hits(t) else Kit.C_BAD)
 	if -t <= float(A.P.photo_window_s):
 		if photo_cm < 0.0 and A.hits(t):
-			now_lbl.text = tr("LAST PICTURE: SPACE!")
+			now_lbl.text = Kit.by_hand(tr("LAST PICTURE: SPACE!"), tr("LAST PICTURE: PHOTO!"))
 			now_lbl.add_theme_color_override("font_color", Kit.C_GOLD)
 		hint.text = tr(T.photo)
 	elif -t <= -float(A.P.real_s) and hint.text != tr(T.real):
 		hint.text = tr(T.real)
-		_say("Killa", tr("Thirty seconds. Look at it grow!"))
+		_say("Killa", tr("Twenty seconds. Look at it grow!"))
 	if t >= 0.0:
 		_impact()
 
@@ -454,8 +491,10 @@ func _impact() -> void:
 	now_lbl.text = ""
 	thump.play()
 	if not A.hits(0.0):
-		_lose(tr(T.miss), tr(T.miss_sub) + "\n" + tr("Missed by %d m.") % int(A.miss(0.0).length()))
+		stage_at = 1   # a miss is the steering's failure, though it only shows at the impact
+		_lose(tr(T.miss), tr(T.miss_sub) + "\n" + tr("Missed by %d m.") % int(A.miss(0.0).length()), RetryHints.fail("dart", "steer"), locked_at)
 		return
+	RetryHints.passed("dart", "steer")
 	scope_panel.visible = false
 	cross.visible = false
 	hint.text = ""
@@ -482,7 +521,10 @@ func _start_measure() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	measure_layer.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -620, -120, 620, 300)
+	if Kit.compact:
+		Kit.place(p, 0, 0, 1, 0, Kit.MARGIN, 58, -Kit.MARGIN, 58)
+	else:
+		Kit.place(p, 0.5, 0.5, 0.5, 0.5, -620, -120, 620, 300)
 	measure_layer.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -490,7 +532,7 @@ func _start_measure() -> void:
 	v.add_child(measure_lbl)
 	curve_view = LightCurve.new()
 	curve_view.A = A
-	curve_view.custom_minimum_size = Vector2(1200, 300)
+	curve_view.custom_minimum_size = Vector2(760, 170) if Kit.compact else Vector2(1200, 300)
 	v.add_child(curve_view)
 	_say("Killa", tr("Telescopes on Earth! Each deep dip is Dimorphos passing Didymos. Hit them on the beat!"))
 	_round(0)
@@ -499,11 +541,12 @@ func _start_measure() -> void:
 func _round(i: int) -> void:
 	round_i = i
 	marks = []
+	_beeped.clear()
 	cursor_h = -2.0
 	round_done = false
 	(curve_view as LightCurve).after = i == 1
 	(curve_view as LightCurve).marks = marks
-	measure_lbl.text = tr("BEFORE the impact: SPACE when each deep dip crosses the line!") if i == 0 else tr("AFTER the impact: SPACE when each deep dip crosses the line!")
+	measure_lbl.text = Kit.by_hand(tr("BEFORE the impact: SPACE when each deep dip crosses the line!"), tr("BEFORE the impact: MARK when each deep dip crosses the line!")) if i == 0 else Kit.by_hand(tr("AFTER the impact: SPACE when each deep dip crosses the line!"), tr("AFTER the impact: MARK when each deep dip crosses the line!"))
 
 
 ## The light runs by (shown 3 hours of sky each second, said on screen); the line is "now".
@@ -558,7 +601,7 @@ func _round_end() -> void:
 		_pop(tr("Too few dips marked"), Kit.C_BAD)
 		periods[round_i] = 0.0
 		if round_i == 0:
-			get_tree().create_timer(1.4).timeout.connect(func(): _round(1))
+			get_tree().create_timer(1.4, false).timeout.connect(func(): _round(1))
 		else:
 			phase = "reveal"
 			phase_t = 0.0
@@ -568,10 +611,11 @@ func _round_end() -> void:
 	_pop(tr("%d h %d min") % [int(m / 60.0), int(fmod(m, 60.0))], Kit.C_GOLD if q > 0.5 else Kit.C_BAD)
 	if round_i == 0:
 		_say("Rumi", tr("Before: %d h %d min. Now the same, after the impact.") % [int(m / 60.0), int(fmod(m, 60.0))])
-		get_tree().create_timer(1.4).timeout.connect(func(): _round(1))
+		get_tree().create_timer(1.4, false).timeout.connect(func(): _round(1))
 	else:
 		var diff: float = periods[0] - periods[1]
-		_shout(tr("%d minutes shorter!") % int(round(diff)), tr("NASA measured 32 minutes, plus or minus about 2."))
+		var said := tr("%d minutes shorter!") % int(round(diff)) if periods[0] > 0.0 and diff >= 1.0 else tr("We moved it!")
+		_shout(said, tr("NASA measured 32 minutes, plus or minus about 2."))
 		Kit.UiSound.play("fanfare")
 		flash.color = Color(1, 0.95, 0.8, 0.3)
 		_say("Killa", tr("We moved an asteroid! A real one!"))
@@ -590,8 +634,11 @@ func _score() -> float:
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason. `at`: the stage to start again
+## from (#30), {} when the mission starts again from the top.
+func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	phase = "lost"
+	lost_at = at
 	phase_t = 0.0
 	Kit.UiSound.play("error")
 	hint.text = ""
@@ -618,18 +665,38 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
+	var again := Kit.btn(tr("Try this stage again  ·  Enter") if not at.is_empty() else tr("Try again  ·  Enter"), _again_here, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	if not at.is_empty():
+		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
 
+## The whole mission again, from the briefing.
 func _again() -> void:
 	go("dart", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## Again from the stage that failed (#30), or from the top when it was the first.
+func _again_here() -> void:
+	if lost_at.is_empty():
+		_again()
+		return
+	go("dart", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -646,15 +713,21 @@ func _show_result() -> void:
 	hint.text = ""
 	var total := _score()
 	if total < float(A.D.score.need):
-		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)])
+		var w: Dictionary = A.D.score.weights
+		weak_stage = Kit.weakest({
+			1: float(w.aim) * (1.0 - A.aim_quality(0.0)),
+			2: float(w.photo) * (1.0 - (A.photo_quality(photo_cm) if photo_cm > 0.0 else 0.0)),
+			3: float(w.measure) * (1.0 - _measure_q())})
+		_lose(tr(T.few), tr(T.few_sub) + "\n" + tr("Result: %d%% of %d%% needed.") % [int(total), int(A.D.score.need)], RetryHints.fail("dart", "measure"), locked_at)
 		result_shown = false
 		return
+	RetryHints.passed("dart", "measure")
 	var shade := ColorRect.new()
 	shade.color = Kit.C_SHADE
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -520, -280, 520, 280)
+	Kit.center_card(p, 1040)
 	add_child(p)
 	var top := Kit.hbox(Kit.PAD)
 	p.add_child(top)
@@ -665,7 +738,7 @@ func _show_result() -> void:
 	img.texture = photo_tex
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	img.custom_minimum_size = Vector2(380, 300)
+	img.custom_minimum_size = Vector2(250, 200) if Kit.compact else Vector2(380, 300)
 	pv.add_child(img)
 	pv.add_child(Kit.lbl(tr("%.1f cm per pixel (the real last one: about 3)") % photo_cm if photo_cm > 0.0 else tr("No picture taken"), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	var v := Kit.vbox(Kit.GAP)
@@ -693,7 +766,7 @@ func _show_result() -> void:
 		fh.add_child(Kit.chip("NASA", Kit.C_GOLD))
 		var fl := Kit.lbl(tr(F.text), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)
 		fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fl.custom_minimum_size.x = 480
+		fl.custom_minimum_size.x = 300 if Kit.compact else 480
 		fh.add_child(fl)
 		v.add_child(fh)
 	var row2 := Kit.hbox(Kit.GAP)
@@ -715,6 +788,10 @@ func _hm(m: float) -> String:
 func process(delta: float) -> void:
 	_t += delta
 	phase_t += delta
+	big_t += delta
+	if big_t > 3.5 and big.text != "":   # it never sits over what there is to watch
+		big.text = ""
+		big_sub.text = ""
 	flash.color.a = maxf(0.0, flash.color.a - delta * 1.2)
 	var sp := 1.0
 	match phase:
@@ -728,7 +805,7 @@ func process(delta: float) -> void:
 			t += delta * sp
 			A.update(delta * sp, t)
 			if t >= float(A.P.real_s):
-				_lose(tr("No lock."), tr("DART needs its target in time. Try again."))
+				_lose(tr("No lock."), tr("DART needs its target in time. Try again."), RetryHints.fail("dart", "lock"))
 		"steer":
 			sp = float(A.P.steer_fast) if t < -120.0 else (6.0 if t < float(A.P.real_s) else 1.0)
 			# the last seconds: the rock fills the view, the craft shakes
@@ -741,6 +818,7 @@ func process(delta: float) -> void:
 			if phase_t > 2.6:
 				_start_measure()
 		"measure":
+			sp = SCROLL_HPS * 3600.0
 			_measure(delta)
 		"reveal":
 			if phase_t > 4.5 and not result_shown:
@@ -791,13 +869,13 @@ func process(delta: float) -> void:
 			var label := "Didymos" if k == 0 and res else ("Dimorphos" if k == 1 else "Didymos · Dimorphos")
 			var sel: bool = phase == "find" and res and pick == k
 			if size_px < 60.0 or sel:
-				tg.items.append([sp2, label, Kit.C_GOLD if sel else Kit.C_ACCENT, sel, size_px, k == 0 and res])
+				tg.items.append([sp2, label, Kit.D_GOLD if sel else Kit.D_BLUE, sel, size_px, k == 0 and res])
 	tg.queue_redraw()
 	(scope as Scope).t = t
-	draco.visible = phase in ["find", "steer"]
+	draco.visible = phase in ["find", "steer"] and not Kit.compact
 	if draco.visible:
 		var frame := int((float(A.P.start_s) - t) * -1.0)
-		draco.text = "DRACO · 0.29° · %s  ·  frame %06d  ·  %s px" % [tr("black and white"), frame, String.num(A.px(float(A.P.dimorphos_m), t), 0)]
+		draco.text = "DRACO · 0.29° · %s  ·  %s %06d  ·  %s px" % [tr("black and white"), tr("frame"), frame, String.num(A.px(float(A.P.dimorphos_m), t), 0)]
 	cross.visible = phase in ["steer", "find"]
 	hint_panel.visible = hint.text != ""
 	shout_panel.visible = big.text != ""
@@ -825,12 +903,14 @@ func _stages_ui() -> void:
 			cur = 3
 		"measure", "reveal":
 			cur = 3
+		"lost":
+			cur = stage_at
 		_:
 			cur = 4
-	for i in stage_rows.size():
-		var l: Label = stage_rows[i]
-		l.text = ("✓  " if i < cur else ("▶  " if i == cur else "·  ")) + stage_names[i]
-		l.add_theme_color_override("font_color", Kit.C_OK if i < cur else (Kit.C_GOLD if i == cur else Kit.C_DIM))
+	var missed := [2] if photo_cm <= 0.0 else []   # no last picture was taken: no tick for it (#4)
+	if weak_stage >= 0 and phase == "lost":
+		cur = stage_rows.size()   # all flown: the × goes on the weak one
+	stage_at = Kit.stage_list(stage_rows, stage_names, cur, phase == "lost", missed, [weak_stage])
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -845,7 +925,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			return
 	elif phase == "lost":
-		if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_R:
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			_again_here()
+		elif k == KEY_R:
 			_again()
 		else:
 			return
@@ -860,8 +942,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_photo()
 	elif phase == "measure" and not e.echo and k == KEY_SPACE:
 		_mark()
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -988,10 +1068,11 @@ func _phone_layout() -> void:
 		return
 	if not stage_rows.is_empty():
 		(stage_rows[0] as Control).get_parent().get_parent().visible = false
-	var radio_card: Control = radio.get_parent().get_parent()
-	Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 330, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 50)
-	radio.custom_minimum_size.x = 300
-	radio.add_theme_font_size_override("font_size", Kit.T_BODY)
+	Kit.phone_top(head, clock_card, radio.get_parent().get_parent(), radio)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 150, 10, 150)
+	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -250, -30, 250, 30)
+	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
+	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
 	hint.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(now_panel, 0.5, 1, 0.5, 1, -10, -210, 10, -160)

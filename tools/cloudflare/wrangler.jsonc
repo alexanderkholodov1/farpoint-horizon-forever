@@ -1,0 +1,7 @@
+{
+  // The Cloudflare project that serves the game's heavy pieces (docs/guides/web-delivery.md). It has no code: only files.
+  "name": "farpoint-horizon",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true
+}

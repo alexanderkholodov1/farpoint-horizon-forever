@@ -241,6 +241,8 @@ static func _pick_control(c) -> void:
 	c.adcs = pick
 	pick = ""
 	for p in GD.PROPULSION:
+		if GD.PROPULSION[p].electric and c.orbit == "lunar":
+			continue   # ions push too gently to brake into lunar orbit
 		pick = p
 		c.propulsion = p
 		var r: Dictionary = c.compute()

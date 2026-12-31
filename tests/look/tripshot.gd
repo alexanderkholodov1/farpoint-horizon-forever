@@ -1,13 +1,14 @@
 extends Node
 ## The trip to the Moon as a stranger sees it (issue #79): from Earth orbit to the Moon's orbit, a screenshot every few
 ## seconds and what the screen says. The pilot does nothing unless the screen asks with a key (then the harness presses
-## it, as a player would). Development harness; needs a window. Screenshots in shots/trip_*.png.
+## it, as a player would), then the landing by the flight computer, to the work on the ground. Development harness; needs a
+## window. Screenshots in shots/trip_*.png.
 var g
 var n := 0
 
 
 func _ready() -> void:
-	get_tree().create_timer(200.0).timeout.connect(func(): print("tripshot: gave up"); get_tree().quit())
+	get_tree().create_timer(330.0).timeout.connect(func(): print("tripshot: gave up"); get_tree().quit())
 	g = load("res://scenes/main.tscn").instantiate()
 	add_child(g)
 	await _wait(1.2)
@@ -27,8 +28,17 @@ func _ready() -> void:
 		if f.hud.action.lit:
 			_key(KEY_SPACE)
 
+	await _wait(1.5)
+	await _shot("landing_leg")   # what is told of the way down
+	while g.screen_id != "landing":
+		await _wait(0.2)
+	for i in 24:
+		await _wait(5.0)
+		if g.screen_id != "landing":
+			break
+		await _shot("landing_%02d" % i)
 	await _wait(4.0)
-	await _shot("landing")
+	await _shot("after_" + g.screen_id)
 	print("tripshot: ended on ", g.screen_id)
 	get_tree().quit()
 

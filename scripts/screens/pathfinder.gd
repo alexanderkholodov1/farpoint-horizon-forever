@@ -15,6 +15,7 @@ const Landing := preload("res://scripts/missions/pathfinder/landing.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const CuyActor := preload("res://scripts/story/cuy_actor.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const BALL_R := 2.6
 const TIME_FAST := 4.0
 
@@ -36,6 +37,7 @@ var big: Label
 var big_sub: Label
 var note: Label
 var alt_lbl: Label
+var alt_cap: Label             ## What the big figure is: the height, the bounces or the ramp's tilt.
 var speed_lbl: Label
 var ladder: Control
 var houston: Label
@@ -43,11 +45,14 @@ var hint: Label
 var bubble: Label
 var flash: ColorRect
 var lose_layer: Control
+var lost_at := {}               ## The stage that failed and what it needs to start again there (#30); {} for none.
 var photo_shown := false
 var brief: Control
 var steps_box: VBoxContainer
 var step_rows: Array = []
 var shout_panel: PanelContainer   ## The card behind the big moment ("Impact: 19 m/s"), above the action.
+var head: Control              ## The chapter's title, top left.
+var clock_card: Control        ## The panel with the clock, top middle.
 var hint_panel: PanelContainer    ## The dark card behind the line of what to do, so it reads on bright ground.
 var now_lbl: Label             ## The big call to act ("SPACE: ROCKETS NOW!").
 var vside := 0.0               ## The ball's sideways speed (steering and rock hits).
@@ -79,7 +84,7 @@ func enter(args: Dictionary) -> void:
 	then_scenes = args.get("then", [])
 	back = args.get("back", "menu")
 	L = Landing.new()
-	T = L.D.texts
+	T = Kit.texts_by_hand(L.D)
 	saved = Sets.save_world(world)
 	world.cam_free = false
 	world.cam.fov = 50.0
@@ -98,9 +103,34 @@ func enter(args: Dictionary) -> void:
 	cam_pos = g[0]
 	cam_look = g[1]
 	houston.text = tr("Radar has the ground: 1.6 km. Steady the lander, then the rockets, then the cut.")
-	_show_brief()
+	var resume: Dictionary = args.get("resume", {})
+	if resume.get("stage", "") == "ramp":
+		_resume_ramp(resume)
+	else:
+		_show_brief()
 	_phone_layout()
 	TouchKeys.attach(self)
+
+
+## Try again on the ramp (#30): the descent and the bounces already happened, with the same result (the stars come
+## from them); the lander rests where it stopped and the petals open again.
+func _resume_ramp(r: Dictionary) -> void:
+	L.impact = float(r.impact)
+	L.fire_swing = float(r.fire_swing)
+	L.fired = true
+	L.released = true
+	L.landed = true
+	L.alt = 0.0
+	rocks_hit = int(r.rocks)
+	bounce = int(r.bounces)
+	ball = Vector3(float(r.x), BALL_R, float(r.z))
+	(S.bridle as Node3D).visible = false
+	_rest()
+	var g := _cam_goal()
+	cam_pos = g[0]
+	cam_look = g[1]
+	var back_in := RetryHints.resumed("pathfinder")
+	houston.text = back_in.who + ": " + back_in.text
 
 
 func exit() -> void:
@@ -110,22 +140,23 @@ func exit() -> void:
 
 # ===================================================================================== THE INTERFACE
 func _build_ui() -> void:
-	var head := Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 520, 100)
+	head = Kit.vbox(2)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 520, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 3 · Mars Pathfinder · July 4, 1997"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))
-	head.add_child(over)
-	head.add_child(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
+	head.add_child(Kit.legible(over, 1.4))
+	head.add_child(Kit.legible(Kit.over_scene(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)), 1.4))   # the Martian sky is pale
 	# height and speed, big, top middle
 	var cp := Kit.panel_box(Kit.PAD)
+	clock_card = cp
 	Kit.place(cp, 0.5, 0, 0.5, 0, -170, Kit.MARGIN, 170, Kit.MARGIN + 130)
 	add_child(cp)
 	var cv := Kit.vbox(0)
 	cp.add_child(cv)
-	var cap := Kit.caps(tr("Height above Mars"))
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cv.add_child(cap)
+	alt_cap = Kit.caps(tr("Height above Mars"))
+	alt_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(alt_cap)
 	alt_lbl = Kit.lbl("", Kit.T_CLOCK + 16, Kit.C_GOLD, Kit.font_num())
 	alt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(alt_lbl)
@@ -146,6 +177,7 @@ func _build_ui() -> void:
 	hh.add_child(Kit.chip("Wayra", Kit.C_ACCENT))
 	hh.add_child(Kit.lbl(tr("Mission control, on the radio"), Kit.T_SMALL, Kit.C_DIM))
 	houston = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
+	Kit.fade_when_read(houston)
 	houston.custom_minimum_size.x = 380
 	hv.add_child(houston)
 	# the ladder: the height against the two marks
@@ -160,7 +192,7 @@ func _build_ui() -> void:
 	add_child(steps_panel)
 	steps_box = Kit.vbox(4)
 	steps_panel.add_child(steps_box)
-	for t in [tr("1  Keep it steady (A/D)"), tr("2  Rockets at 98 m (SPACE)"), tr("3  Cut at 21.5 m (C)")]:
+	for t in [Kit.by_hand(tr("1  Keep it steady (A/D)"), tr("1  Keep it steady")), Kit.by_hand(tr("2  Rockets at 98 m (SPACE)"), tr("2  Rockets at 98 m")), Kit.by_hand(tr("3  Cut at 21.5 m (C)"), tr("3  Cut at 21.5 m"))]:
 		var l := Kit.lbl(t, Kit.T_ACTION - 4, Kit.C_DIM, Kit.FONT_B)
 		steps_box.add_child(l)
 		step_rows.append(l)
@@ -171,7 +203,7 @@ func _build_ui() -> void:
 	now_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	add_child(now_lbl)
 	# what to do now, at the bottom
-	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_ON_DARK, Kit.FONT_B, true)
+	hint = Kit.lbl("", Kit.T_ACTION, Kit.C_TEXT, Kit.FONT_B, true)   # on a card: the appearance's text
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_panel = Kit.panel_box(12)
@@ -196,7 +228,7 @@ func _build_ui() -> void:
 	# Inti's count, in a speech bubble
 	bubble = Kit.lbl("", Kit.T_CLOCK, Kit.C_TEXT, Kit.FONT_T)
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -300, -105, 300, -45)
+	Kit.place(bubble, 0.5, 0.5, 0.5, 0.5, -300, -60, 300, 0)
 	bubble.add_theme_constant_override("outline_size", 5)
 	bubble.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	add_child(bubble)
@@ -217,15 +249,15 @@ func _show_brief() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	brief.add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -420, -230, 420, 230)
+	Kit.center_card(p, 840)
 	brief.add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
 	v.add_child(Kit.caps(tr("How to land")))
 	v.add_child(Kit.lbl(tr("Land by bouncing"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
-	for row in [["1", tr("Keep the lander steady on its rope"), tr("A / D or the mouse, against the swing")],
-			["2", tr("Fire the rockets at 98 m"), tr("SPACE, when the height reaches the gold line")],
-			["3", tr("Cut the rope at 21.5 m"), tr("C, when the height reaches the blue line")]]:
+	for row in [["1", tr("Keep the lander steady on its rope"), Kit.by_hand(tr("A / D or the mouse, against the swing"), tr("With ◀ ▶, against the swing"))],
+			["2", tr("Fire the rockets at 98 m"), Kit.by_hand(tr("SPACE, when the height reaches the gold line"), tr("ROCKETS, when the height reaches the gold line"))],
+			["3", tr("Cut the rope at 21.5 m"), Kit.by_hand(tr("C, when the height reaches the blue line"), tr("CUT, when the height reaches the blue line"))]]:
 		var h := Kit.hbox(Kit.PAD)
 		v.add_child(h)
 		h.add_child(Kit.lbl(row[0], Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
@@ -249,7 +281,11 @@ func _start_descent() -> void:
 	phase_t = 0.0
 
 
+var big_t := 0.0               ## Seconds the headline has been up.
+
+
 func _shout(a: String, b := "", col := Kit.C_GOLD) -> void:
+	big_t = 0.0
 	big.text = a
 	big_sub.text = b
 	big.add_theme_color_override("font_color", col)
@@ -328,7 +364,7 @@ func _descent(delta: float) -> void:
 	(step_rows[0] as Label).add_theme_color_override("font_color", Kit.C_BAD if absf(L.swing) > 0.17 else Kit.C_OK)
 	var call := ""
 	if not L.fired and L.alt < float(De.rocket_alt) + 40.0:
-		call = tr("SPACE: ROCKETS NOW!") if L.alt <= float(De.rocket_alt) + 8.0 else tr("Get ready: rockets at 98 m")
+		call = Kit.by_hand(tr("SPACE: ROCKETS NOW!"), tr("ROCKETS NOW!")) if L.alt <= float(De.rocket_alt) + 8.0 else tr("Get ready: rockets at 98 m")
 	elif L.fired and not L.released and L.alt < float(De.cut_alt) + 25.0:
 		call = tr("C: CUT THE ROPE NOW!") if L.alt <= float(De.cut_alt) + 4.0 else tr("Get ready: cut at 21.5 m")
 	now_lbl.text = call
@@ -343,9 +379,14 @@ func _descent(delta: float) -> void:
 		Engine.time_scale = 1.0
 		roar.stop()
 		thump.play()
+		# the hint is on the rockets until they were fired, then on the cut
+		if L.burst and L.tangled and L.fired:
+			RetryHints.passed("pathfinder", "rockets")
 		if L.burst:
-			_lose(tr(T.tangled if L.tangled else T.burst), tr(T.tangled_sub if L.tangled else T.burst_sub))
+			_lose(tr(T.tangled if L.tangled else T.burst), tr(T.tangled_sub if L.tangled else T.burst_sub), RetryHints.fail("pathfinder", "cut" if L.tangled and L.fired else "rockets"))
 		else:
+			RetryHints.passed("pathfinder", "rockets")
+			RetryHints.passed("pathfinder", "cut")
 			_start_bounces()
 
 
@@ -370,6 +411,7 @@ func _start_bounces() -> void:
 	note.text = tr("Shown 4 times faster")
 	hint.text = tr(T.steer)
 	houston.text = tr("Touchdown! It bounces like a giant beach ball. Inti, count!")
+	alt_cap.text = tr("Bounces")
 	bubble.text = ""
 
 
@@ -485,6 +527,7 @@ func _deflate(delta: float) -> void:
 		houston.text = tr("Sol 2. Rear ramp down. Sojourner, roll!")
 		big.text = ""
 		big_sub.text = ""
+		alt_cap.text = tr("The rear ramp")
 		alt_lbl.text = "20°"
 		speed_lbl.text = tr("the rear ramp's tilt")
 		note.text = ""
@@ -516,13 +559,15 @@ func _ramp(delta: float) -> void:
 	if absf(ramp_off) > 0.17:
 		Engine.time_scale = 1.0
 		rover.rotation.z = signf(ramp_off) * -0.8
-		_lose(tr(T.off), tr(T.off_sub))
+		_lose(tr(T.off), tr(T.off_sub), RetryHints.fail("pathfinder", "ramp"),
+				{"stage": "ramp", "impact": L.impact, "fire_swing": L.fire_swing, "rocks": rocks_hit, "bounces": bounce, "x": ball.x, "z": ball.z})
 		return
 	if ramp_s >= 1.0:
 		_wheel()
 
 
 func _wheel() -> void:
+	RetryHints.passed("pathfinder", "ramp")
 	phase = "wheel"
 	phase_t = 0.0
 	Engine.time_scale = 0.4
@@ -545,8 +590,11 @@ func _wheel() -> void:
 
 
 # ===================================================================================== THE END
-func _lose(a: String, b: String) -> void:
+## `cuy`: a cuy's hint when this step failed before (#28), shown under the reason. `at`: the stage to start again
+## from (#30), {} when the mission starts again from the top.
+func _lose(a: String, b: String, cuy := {}, at := {}) -> void:
 	phase = "lost"
+	lost_at = at
 	phase_t = 0.0
 	Engine.time_scale = 1.0
 	Kit.UiSound.play("error", 0.0)
@@ -571,18 +619,38 @@ func _lose(a: String, b: String) -> void:
 	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l2.custom_minimum_size.x = 900
 	v.add_child(l2)
+	var plate := RetryHints.plate(cuy)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
+	var again := Kit.btn(tr("Try this stage again  ·  Enter") if not at.is_empty() else tr("Try again  ·  Enter"), _again_here, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	if not at.is_empty():
+		row.add_child(Kit.btn(tr("From the start  ·  R"), _again, Kit.T_BODY))
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	again.grab_focus()
 
 
+## The whole mission again, from the briefing.
 func _again() -> void:
 	go("pathfinder", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## Again from the stage that failed (#30), or from the top when it was the first.
+func _again_here() -> void:
+	if lost_at.is_empty():
+		_again()
+		return
+	go("pathfinder", {"campaign": campaign, "then": then_scenes, "back": back, "resume": lost_at})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -602,7 +670,7 @@ func _show_photo() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -620, -330, 620, 330)
+	Kit.center_card(p, 1240)
 	add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -616,7 +684,7 @@ func _show_photo() -> void:
 		img.texture = load(P.file)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		img.custom_minimum_size = Vector2(640, 268 if i == 0 else 200)
+		img.custom_minimum_size = Vector2(400, 130 if i == 0 else 100) if Kit.compact else Vector2(640, 268 if i == 0 else 200)
 		pics.add_child(img)
 		pics.add_child(Kit.lbl(tr(P.caption) + "  ·  " + P.credit, Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	var side := Kit.vbox(Kit.GAP)
@@ -673,6 +741,10 @@ func _cam_goal() -> Array:
 func process(delta: float) -> void:
 	_t += delta
 	phase_t += delta
+	big_t += delta
+	if big_t > 3.5 and big.text != "":   # it never sits over what there is to watch
+		big.text = ""
+		big_sub.text = ""
 	flash.color.a = maxf(0.0, flash.color.a - delta * 1.5)
 	match phase:
 		"descent":
@@ -722,7 +794,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			return
 	elif phase == "lost":
-		if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_R:
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			_again_here()
+		elif k == KEY_R:
 			_again()
 		else:
 			return
@@ -737,8 +811,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		if L.cut():
 			Kit.UiSound.play("snap")
 			houston.text = tr("Bridle cut at %d m! Falling free...") % int(round(L.alt))
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -771,16 +843,16 @@ class Ladder extends Control:
 		# a log-like scale so the low marks have room
 		var ypos := func(m: float) -> float: return y0 + h * (1.0 - sqrt(clampf(m, 0.0, top) / top))
 		draw_line(Vector2(60, y0), Vector2(60, y0 + h), Color(0.6, 0.65, 0.75), 2.0)
-		for mark in [[float(L.D.descent.rocket_alt), TranslationServer.translate("Rockets"), Kit.C_GOLD], [float(L.D.descent.cut_alt), TranslationServer.translate("Cut"), Kit.C_ACCENT]]:
+		for mark in [[float(L.D.descent.rocket_alt), TranslationServer.translate("Rockets"), Kit.D_GOLD], [float(L.D.descent.cut_alt), TranslationServer.translate("Cut"), Kit.D_BLUE]]:
 			var y: float = ypos.call(mark[0])
 			draw_line(Vector2(40, y), Vector2(size.x - 10, y), mark[2], 2.0)
 			draw_string(Kit.FONT_B, Vector2(70, y - 4), "%s  %s m" % [mark[1], str(mark[0])], HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, mark[2])
 		var yy: float = ypos.call(L.alt)
-		draw_colored_polygon(PackedVector2Array([Vector2(48, yy), Vector2(30, yy - 9), Vector2(30, yy + 9)]), Kit.C_TEXT)
-		draw_string(Kit.FONT_B, Vector2(10, 22), TranslationServer.translate("Height"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
+		draw_colored_polygon(PackedVector2Array([Vector2(48, yy), Vector2(30, yy - 9), Vector2(30, yy + 9)]), Kit.C_ON_DARK)
+		draw_string(Kit.FONT_B, Vector2(10, 22), TranslationServer.translate("Height"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_DIM)
 		# the swing
 		var sc := Vector2(size.x - 50, size.y - 22)
-		draw_string(Kit.FONT_B, Vector2(size.x - 100, size.y - 54), TranslationServer.translate("Swing"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.C_DIM)
+		draw_string(Kit.FONT_B, Vector2(10, size.y - 10) if Kit.compact else Vector2(size.x - 100, size.y - 54), TranslationServer.translate("Swing"), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_SMALL, Kit.D_DIM)
 		var a: float = L.swing
 		draw_line(sc - Vector2(0, 26), sc - Vector2(0, 26) + Vector2(sin(a), cos(a)) * 26.0, Kit.C_BAD if absf(a) > 0.17 else Kit.C_OK, 4.0)
 
@@ -807,12 +879,13 @@ func touch_keys() -> Array:
 func _phone_layout() -> void:
 	if not Kit.compact:
 		return
-	Kit.place(ladder, 0, 0.5, 0, 0.5, Kit.MARGIN, -150, Kit.MARGIN + 150, 120)
+	Kit.place(ladder, 0, 0.5, 0, 0.5, Kit.MARGIN, -150, Kit.MARGIN + 190, 120)
+	Kit.place(bubble, 0.5, 0, 0.5, 0, -300, 254, 300, 294)
 	steps_box.get_parent().visible = false
-	var radio_card: Control = houston.get_parent().get_parent()
-	Kit.place(radio_card, 1, 0, 1, 0, -Kit.MARGIN - 330, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 50)
-	houston.custom_minimum_size.x = 300
-	houston.add_theme_font_size_override("font_size", Kit.T_BODY)
+	Kit.phone_top(head, clock_card, houston.get_parent().get_parent(), houston)
+	Kit.place(shout_panel, 0.5, 0, 0.5, 0, -10, 168, 10, 168)
+	big.add_theme_font_size_override("font_size", Kit.T_CLOCK)
+	big_sub.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(hint_panel, 0.5, 1, 0.5, 1, -250, -150, 250, -96)
 	hint.add_theme_font_size_override("font_size", Kit.T_BODY)
 	Kit.place(now_lbl, 0, 1, 1, 1, 0, -215, 0, -160)

@@ -1,0 +1,31 @@
+{
+	"doc": "What a cuy says when a player fails the same mission step again (issue #28; logic in scripts/story/retry_hints.gd). \"resume\": what is said when a mission starts again at the stage that failed (issue #30). For each mission, one entry per step (or per way a step can fail): 'nudge' after 2 failures in a row says what to try, not the answer; 'exact' after 3 names the exact action. Numbers come from each mission's own data (data/missions/*.json). Spanish: i18n/cuy-hints.csv.",
+	"sts61": {
+		"pick": {"who": "Rumi", "nudge": "Mission Control says which part comes next. Find it in the toolbox.", "exact": "Read the radio line, then press that part's number, 1 to 6. A wrong part costs 5 seconds."},
+		"drag": {"who": "Killa", "nudge": "Let go only on top of a slot. Anywhere else the piece floats away.", "exact": "Drag each piece right onto its slot and let go there. Or press Space to place one."},
+		"screw": {"who": "Inti", "nudge": "Only the lit bolt turns. Keep going around it.", "exact": "Circle the mouse around the lit bolt without stopping, or hold Space."},
+		"unroll": {"who": "Killa", "nudge": "Slow and steady. A fast pull snags the blanket.", "exact": "Pull the edge right gently, or hold →. If it snags, wait a moment, then pull again."},
+		"slide": {"who": "Inti", "nudge": "Do not touch the rails: that stops the camera.", "exact": "Move the mouse, or A and D, a little at a time to keep the camera in the middle of the rails."},
+		"aim": {"who": "Rumi", "nudge": "Turn one mirror at a time and watch where its beam goes.", "exact": "On the lit mirror, drag up or down, or use ↑ ↓, until its beam touches the instrument."}
+	},
+	"pathfinder": {
+		"rockets": {"who": "Inti", "nudge": "Do not fire too early or too late. Watch the gold line on the height ladder.", "exact": "Press SPACE when the height reads 98 m. The rockets slow the fall just in time."},
+		"cut": {"who": "Killa", "nudge": "After the rockets, the rope has to go before the ground comes.", "exact": "Press C when the height reads 21.5 m to cut the rope."},
+		"ramp": {"who": "Rumi", "nudge": "Sojourner slides to the sides. Push it back to the middle.", "exact": "Hold W to roll. If it slides right, press A; if it slides left, press D."}
+	},
+	"lcross": {
+		"aim": {"who": "Rumi", "nudge": "Aim for the darkest part of Cabeus. Ice hides in the shadow.", "exact": "Small burns with WASD until the impact point sits on the black floor inside Cabeus. Then press Enter."},
+		"data": {"who": "Killa", "nudge": "Most of the data comes from the ice in the plume.", "exact": "Catch many blue glints in a row with SPACE and leave the grey dust alone. The ice is more than half the data."}
+	},
+	"resume": {
+		"pathfinder": {"who": "JPL", "text": "Landed already. Again from the ramp: Sojourner, roll!"},
+		"lcross": {"who": "Rumi", "text": "Same aim as before, right on the dark floor. Again from the instruments."},
+		"dart": {"who": "Inti", "text": "Dimorphos is still locked. Again from the steering!"}
+	},
+	"dart": {
+		"lock": {"who": "Inti", "nudge": "Watch the dot. When it splits in two, choose quickly.", "exact": "When you see two dots, press A or D to pick the small one, then Enter to lock it."},
+		"pick": {"who": "Inti", "nudge": "Ours is the little moon, not the big one.", "exact": "Pick the small dot, Dimorphos, with A or D, then press Enter."},
+		"steer": {"who": "Rumi", "nudge": "Correct early: early pulses move the hit a lot, late ones very little.", "exact": "Fire WASD as soon as the alarm sounds, and keep the cross on Dimorphos until the end."},
+		"measure": {"who": "Killa", "nudge": "Your aim and the last picture count a lot.", "exact": "Hit Dimorphos near its middle and take the last picture with SPACE in the final seconds. Those two are more than half."}
+	}
+}

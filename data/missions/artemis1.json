@@ -3,6 +3,16 @@
  "launch": {
   "srb_sep_s": 132.0,
   "core_sep_s": 483.0,
+  "sls": {
+   "doc": "Ours, not NASA's: tuned so that the climb flies NASA's two times above and reaches orbit. Speeds gained (dv) and exhaust speeds (ve) in m/s; upper_twr the upper stage's thrust over weight; booster_g what the two boosters add to the thrust, in g; level_m the height the guidance levels off at.",
+   "core_dv": 7800.0,
+   "core_ve": 4300.0,
+   "upper_dv": 1500.0,
+   "upper_ve": 4400.0,
+   "upper_twr": 0.6,
+   "booster_g": 1.0,
+   "level_m": 170000.0
+  },
   "maxq_s": [55.0, 85.0],
   "fast": 12.0,
   "call_window_s": 6.0
@@ -36,6 +46,13 @@
   "weights": {"launch": 30, "flyby": 30, "reentry": 40},
   "need": 55,
   "stars": [55, 75, 90]
+ },
+ "touch": {
+  "maxq": "Max Q: the air pushes hardest. Keep the throttle in the green band.",
+  "corridor": "Mach 32! Keep the capsule's angle in the corridor with ▲ and ▼.",
+  "ignite": "IGNITION on the zero: light the four engines and the two boosters.",
+  "burn": "The powered flyby: hold BURN, let go in the gold band.",
+  "earth": "The Earth comes out beside the Moon: PHOTO when it is in the frame!"
  },
  "texts": {
   "ignite": "SPACE on the zero: light the four engines and the two boosters.",

@@ -134,6 +134,7 @@ func _build_ui() -> void:
 	var skip := Kit.lbl(tr("Esc skips"), Kit.T_CAPS, Color(1, 1, 1, 0.45), Kit.spaced(Kit.FONT_B, 2))
 	Kit.place(skip, 1, 0, 1, 0, -200, 14, -Kit.MARGIN, 40)
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skip.visible = not Kit.touch()   # a finger has the dialogue's own button
 	add_child(skip)
 
 

@@ -316,6 +316,8 @@ func _operation() -> void:
 	await wait(9.0)
 	await shot("61_operation_surface_later")
 	while g.screen_id != "report":      # the landed mission ends and fades to its report first
+		if g.screen_id == "operation" and is_instance_valid(g.screen.alert):   # a storm waits for the player's rule
+			g.screen._answer("safe")
 		await wait(0.2)
 	await wait(1.0)
 	await shot("61b_report_after_landing")

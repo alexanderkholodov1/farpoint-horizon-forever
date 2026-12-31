@@ -227,12 +227,12 @@ func _build_ui() -> void:
 	add_child(penalty)
 	# top left: what this is, in one line
 	var head := Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 560, 120)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 560, 120)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 1 · Apollo 13 · April 1970"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.75))
 	head.add_child(over)
-	head.add_child(Kit.lbl(tr("Square peg, round hole"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
+	head.add_child(Kit.over_scene(Kit.lbl(tr("Square peg, round hole"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)))
 	# left: the gauge
 	var gp := Kit.panel_box(Kit.PAD)
 	Kit.place(gp, 0, 0, 0, 1, Kit.MARGIN, 150, Kit.MARGIN + 190, -230)
@@ -245,7 +245,10 @@ func _build_ui() -> void:
 	gauge.custom_minimum_size = Vector2(140, 200)
 	gv.add_child(gauge)
 	note = Kit.lbl(tr("Simplified: hours of real work in about a minute."), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true)
-	gv.add_child(note)
+	(cv if Kit.compact else gv).add_child(note)
+	if Kit.compact:   # under the title, above the table of parts
+		Kit.place(gp, 0, 0, 0, 1, Kit.MARGIN, 60, Kit.MARGIN + 190, -Kit.MARGIN - 160)
+		gauge.custom_minimum_size = Vector2(140, 120)
 	# right: Mission Control
 	var hp := Kit.panel_box(Kit.PAD)
 	Kit.place(hp, 1, 0, 1, 0, -Kit.MARGIN - 430, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 60)
@@ -259,19 +262,24 @@ func _build_ui() -> void:
 	houston = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
 	houston.custom_minimum_size.x = 380
 	hv.add_child(houston)
-	hv.add_child(Kit.rule())
+	if not Kit.compact:
+		hv.add_child(Kit.rule())
 	for i in A.steps().size():
 		var row := Kit.lbl("", Kit.T_BODY, Kit.C_DIM, Kit.FONT_R, true)
 		hv.add_child(row)
+		row.visible = not Kit.compact   # on a phone the radio says the step in hand
 		step_rows.append(row)
 	# bottom: the table of parts
 	var tp := Kit.panel_box(Kit.PAD)
-	Kit.place(tp, 0.5, 1, 0.5, 1, -560, -200, 560, -Kit.MARGIN)
+	Kit.place(tp, 0.5, 1, 0.5, 1, -380 if Kit.compact else -560, -200, 380 if Kit.compact else 560, -Kit.MARGIN)
 	tp.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(tp)
+	if Kit.compact:
+		Kit.phone_top(head, cp, hp, houston)
+		tp.offset_top = -Kit.MARGIN
 	var tv := Kit.vbox(Kit.GAP)
 	tp.add_child(tv)
-	tv.add_child(Kit.caps(tr("What you have on board · press 1 to 6 or click")))
+	tv.add_child(Kit.caps(Kit.by_hand(tr("What you have on board · press 1 to 6 or click"), tr("What you have on board · tap a piece"))))
 	var row2 := Kit.hbox(Kit.GAP)
 	tv.add_child(row2)
 	var n := 0
@@ -312,7 +320,7 @@ func _build_ui() -> void:
 func _tile(n: int, P: Dictionary) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", Kit.flat(Kit.C_CARD, Kit.C_EDGE, 10, 1, 8, 8))
-	pc.custom_minimum_size = Vector2(146, 0)
+	pc.custom_minimum_size = Vector2(118 if Kit.compact else 146, 0)
 	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pc.tooltip_text = tr(P.line)
 	pc.gui_input.connect(func(e: InputEvent):
@@ -323,10 +331,10 @@ func _tile(n: int, P: Dictionary) -> PanelContainer:
 	pc.add_child(v)
 	var icon := PartIcon.new()
 	icon.part = P.id
-	icon.custom_minimum_size = Vector2(120, 62)
+	icon.custom_minimum_size = Vector2(100, 50) if Kit.compact else Vector2(120, 62)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
-	var name_l := Kit.lbl("%d  %s" % [n, tr(P.name)], Kit.T_BODY, Kit.C_TEXT, Kit.FONT_B)
+	var name_l := Kit.lbl("%d  %s" % [n, tr(P.name)], Kit.T_SMALL if Kit.compact else Kit.T_BODY, Kit.C_TEXT, Kit.FONT_B, Kit.compact)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name_l)
 	return pc
@@ -387,12 +395,12 @@ func _pick(id: String) -> void:
 				tw.tween_property(pc, "position:x", pc.position.x, 0.04)
 			if actors.has("killa"):
 				actors.killa.set_mood("scared")
-			get_tree().create_timer(1.6).timeout.connect(func():
+			get_tree().create_timer(1.6, false).timeout.connect(func():
 				if is_inside_tree() and not A.done:
 					_show_step())
 		"ok":
 			Kit.UiSound.play("select")
-			houston.text = tr("Press Space when the ring meets the circle: one press for each band of tape.")
+			houston.text = Kit.by_hand(tr("Press Space when the ring meets the circle: one press for each band of tape."), tr("Tap TAPE! when the ring meets the circle: one tap for each band of tape."))
 			ring_t = 0.0
 			taping = true
 		"next":
@@ -500,6 +508,7 @@ func _lose() -> void:
 	var again := Kit.btn(tr("Try again  ·  Enter"), _again, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.8).set_delay(0.8)
 	again.grab_focus()
 
@@ -518,7 +527,7 @@ func _show_photo() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -470, -330, 470, 330)
+	Kit.center_card(p, 940)
 	add_child(p)
 	var h := Kit.hbox(Kit.PAD)
 	p.add_child(h)
@@ -526,14 +535,15 @@ func _show_photo() -> void:
 	img.texture = load(A.D.photo.file)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	img.custom_minimum_size = Vector2(420, 420)
+	img.custom_minimum_size = Vector2(280, 300) if Kit.compact else Vector2(420, 420)
 	h.add_child(img)
 	var v := Kit.vbox(Kit.GAP)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	v.add_child(Kit.caps(tr("Mission 1 · done")))
 	var stars := A.stars()
-	Progress.earn("apollo13", stars)
+	if Progress.earn("apollo13", stars) and not then_scenes.is_empty():
+		Progress.set_unfinished("apollo13", true)   # the first time only: until Odyssey splashes down
 	v.add_child(Kit.lbl("★".repeat(stars) + "☆".repeat(3 - stars), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
 	v.add_child(Kit.lbl(tr("Wrong parts: %d · Perfect tape: %d of 3") % [A.wrong, A.perfect], Kit.T_SMALL + 1, Kit.C_DIM))
 	v.add_child(Kit.rule())
@@ -561,6 +571,11 @@ func _show_photo() -> void:
 static func _mmss(sec: float) -> String:
 	var s := int(ceil(sec))
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -665,8 +680,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pick(part_keys[k - KEY_1])
 	elif k == KEY_SPACE and (ring as Instruments.TimingRing).active:
 		_press()
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()

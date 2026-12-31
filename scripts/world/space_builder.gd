@@ -13,19 +13,40 @@ const EARTH_DAY := preload("res://assets/textures/earth_day.jpg")
 const EARTH_NIGHT := preload("res://assets/textures/earth_night.jpg")
 const EARTH_RELIEF := preload("res://assets/textures/earth_relief.jpg")
 const EARTH_CLOUDS := preload("res://assets/textures/earth_clouds.jpg")
-const EARTH_REGION_DAY := preload("res://assets/textures/earth_region_day.jpg")
-const EARTH_REGION_RELIEF := preload("res://assets/textures/earth_region_relief.jpg")
-const EARTH_REGION_CLOUDS := preload("res://assets/textures/earth_region_clouds.jpg")
+## The region's sharper maps (the day one is 6144 x 3072) load after the first Earth is on screen, one per frame
+## (add_region below): preloaded, they were decoded at startup in one block that froze the page before the menu.
+const REGION_PATHS := ["res://assets/textures/earth_region_day.jpg", "res://assets/textures/earth_region_relief.jpg",
+	"res://assets/textures/earth_region_clouds.jpg"]
+static var _region: Array[Texture2D] = []    ## The region's maps once loaded, kept for every Earth after the first.
 ## Where those cover the globe, in its UV (u0, v0, u1, v1): 92-68 W, 12 N-12 S (planet_textures.py REGION_LONLAT).
 ## The sharp region: 92 W to 44 W, 12 S to 12 N, east along the launch track (assets/source/planet_textures.py).
 const REGION_RECT := Vector4((180.0 - 92.0) / 360.0, (90.0 - 12.0) / 180.0, (180.0 - 44.0) / 360.0, (90.0 + 12.0) / 180.0)
-const MOON_COLOR := preload("res://assets/textures/moon_color.jpg")
-const MOON_NORMAL := preload("res://assets/textures/moon_normal.jpg")
+## The Moon's maps (4096 x 2048 each) load the first time a Moon is built, not with this script: preloaded, they were
+## decoded at startup, before the menu, which never shows the Moon.
+static func moon_color() -> Texture2D:
+	return load("res://assets/textures/moon_color.jpg")
+
+
+static func moon_normal() -> Texture2D:
+	return load("res://assets/textures/moon_normal.jpg")
+
+
 ## Materials in this group get the Sun's direction ("sun_dir") from World every frame, for the night side.
 const SUN_LIT := "sun_lit"
 const Ship := preload("res://scripts/world/ship_builder.gd")
 const RocketDesign := preload("res://scripts/craft/rocket_design.gd")
 const FONT := preload("res://assets/fonts/Inter-SemiBold.otf")
+
+
+## Makes a material share the one shader of the sets and the crew. Godot writes a new shader for each feature a material
+## switches on, and a browser on Windows takes up to a second to compile each (issue #21), so all of them switch on the
+## same ones: a glow (black where there is none) and the mesh's own colours (white where it has none). Same picture.
+static func one_shader(m: StandardMaterial3D) -> StandardMaterial3D:
+	if not m.emission_enabled:
+		m.emission_enabled = true
+		m.emission = Color.BLACK
+	m.vertex_color_use_as_albedo = true
+	return m
 
 
 static func make_space_sky() -> Sky:
@@ -74,6 +95,23 @@ static func latlon_to_vec(lat_deg: float, lon_deg: float) -> Vector3:
 	return Vector3(sin(u * TAU) * cos(lat), sin(lat), cos(u * TAU) * cos(lat))
 
 
+## Gives the Earth's surface and cloud materials the sharper region under the climb. Until its maps are loaded the
+## region is off (region_rect 0: both shaders then use the whole-Earth maps alone); the first time, they load one per
+## frame so no frame holds them all.
+static func add_region(surface: ShaderMaterial, clouds: ShaderMaterial) -> void:
+	while _region.size() < REGION_PATHS.size():
+		var n := _region.size()
+		await Engine.get_main_loop().process_frame
+		if _region.size() == n:     # another Earth may have loaded this one meanwhile
+			_region.append(load(REGION_PATHS[n]))
+	surface.set_shader_parameter("region_day", _region[0])
+	surface.set_shader_parameter("region_relief", _region[1])
+	surface.set_shader_parameter("region_clouds", _region[2])
+	surface.set_shader_parameter("region_rect", REGION_RECT)
+	clouds.set_shader_parameter("region_clouds", _region[2])
+	clouds.set_shader_parameter("region_rect", REGION_RECT)
+
+
 static func make_earth(radius := 1.0, with_marker := true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Earth"
@@ -91,10 +129,6 @@ static func make_earth(radius := 1.0, with_marker := true) -> Node3D:
 	em.set_shader_parameter("night_tex", EARTH_NIGHT)
 	em.set_shader_parameter("relief_tex", EARTH_RELIEF)
 	em.set_shader_parameter("cloud_tex", EARTH_CLOUDS)
-	em.set_shader_parameter("region_day", EARTH_REGION_DAY)
-	em.set_shader_parameter("region_relief", EARTH_REGION_RELIEF)
-	em.set_shader_parameter("region_clouds", EARTH_REGION_CLOUDS)
-	em.set_shader_parameter("region_rect", REGION_RECT)
 	Ship.add_mesh(surface, s, Vector3.ZERO, em).add_to_group(SUN_LIT)
 	# nubes
 	var cs := SphereMesh.new()
@@ -105,9 +139,8 @@ static func make_earth(radius := 1.0, with_marker := true) -> Node3D:
 	var cm := ShaderMaterial.new()
 	cm.shader = CLOUD_SHADER
 	cm.set_shader_parameter("cloud_tex", EARTH_CLOUDS)
-	cm.set_shader_parameter("region_clouds", EARTH_REGION_CLOUDS)
-	cm.set_shader_parameter("region_rect", REGION_RECT)
 	var cl := Ship.add_mesh(surface, cs, Vector3.ZERO, cm)
+	add_region(em, cm)
 	cl.name = "Clouds"
 	cl.add_to_group(SUN_LIT)
 	# the air: about 100 km thick (1.6 % of the radius), drawn at 3.5 % so it reads at game size
@@ -152,8 +185,8 @@ static func make_moon(radius := 1.0) -> Node3D:
 	s.rings = 64
 	var mm := ShaderMaterial.new()
 	mm.shader = MOON_SHADER
-	mm.set_shader_parameter("color_tex", MOON_COLOR)
-	mm.set_shader_parameter("normal_tex", MOON_NORMAL)
+	mm.set_shader_parameter("color_tex", moon_color())
+	mm.set_shader_parameter("normal_tex", moon_normal())
 	Ship.add_mesh(root, s, Vector3.ZERO, mm).name = "Surface"
 	return root
 

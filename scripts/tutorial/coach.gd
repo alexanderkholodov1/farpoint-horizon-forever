@@ -84,6 +84,7 @@ func _show() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Kit.build_theme()   # its own layer: nothing above gives it the game's font and buttons
 	add_child(root)
 	card.tree_exited.connect(root.queue_free)
 	var in_design := ctx.begins_with("design") or ctx == "builder"

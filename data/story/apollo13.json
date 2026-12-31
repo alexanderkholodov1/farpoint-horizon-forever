@@ -23,8 +23,8 @@
    {"who": "rumi", "mood": "pleased", "text": "I checked the tanks. Everything is fine."},
    {"wait": 0.8, "shot": "wide", "fx": "shake", "all": "scared", "acts": {"rumi": "scared", "killa": "scared", "inti": "scared"}},
    {"who": "inti", "mood": "scared", "act": "scared", "fx": "alarm", "text": "Houston... we've had a problem here.", "fact": "Swigert saw a warning light that accompanied the bang and said, \"Houston, we've had a problem here.\"", "source": "S-apollo13-nasa"},
-   {"set": "houston", "who": "wayra", "mood": "alert", "act": "talk", "shot": "close", "text": "Wayra here! What was that bang?!", "fact": "On April 13, 1970 (Houston time), oxygen tank no. 2 exploded, about 200,000 miles from Earth.", "source": "S-apollo13-nasa"},
-   {"set": "capsule", "who": "rumi", "mood": "flat", "act": "idle", "fx": "alarm", "acts": {"killa": "idle", "inti": "idle"}, "text": "I checked them. I did not check them enough."},
+   {"set": "houston", "who": "wayra", "mood": "alert", "act": "talk", "shot": "close", "text": "Wayra here! Say again? What happened up there?!", "fact": "On April 13, 1970 (Houston time), oxygen tank no. 2 exploded, about 200,000 miles from Earth.", "source": "S-apollo13-nasa"},
+   {"set": "capsule", "who": "rumi", "mood": "flat", "act": "idle", "fx": "alarm", "acts": {"killa": "idle", "inti": "idle"}, "text": "I checked them. Nobody could see it: the damage was inside, from a test on the ground.", "fact": "Before launch, long heating during a ground test damaged the wiring inside oxygen tank no. 2.", "source": "S-apollo13-nasa"},
    {"who": "killa", "mood": "worried", "act": "think", "text": "Then no Moon landing for anyone.", "fact": "An explosion on board forced Apollo 13 to circle the moon without landing.", "source": "S-apollo13-nasa"},
    {"who": "inti", "mood": "determined", "act": "point", "shot": "low", "text": "Everyone into Aquarius, the lunar module. It is our lifeboat now.", "fact": "With the command module's power running out, the crew moved into the lunar module, their lifeboat.", "source": "S-apollo13-nasa"}
   ],
@@ -51,7 +51,7 @@
    {"set": "houston", "who": "wayra", "mood": "relieved", "act": "cheer", "shot": "close", "text": "Splashdown! All three astronauts are home.", "fact": "Apollo 13 splashed down on April 17, 1970, in the Pacific Ocean near Samoa; the recovery ship was USS Iwo Jima.", "source": "S-apollo13-nasa"},
    {"set": "ocean", "who": "killa", "mood": "thoughtful", "shot": "wide", "text": "We never landed on the Moon. But everybody came back. That counts."},
    {"who": "inti", "mood": "tired", "act": "shrug", "text": "Next time, can we just land somewhere?"},
-   {"who": "rumi", "mood": "flat", "text": "Mars. On airbags. What could go wrong."},
+   {"who": "rumi", "mood": "flat", "text": "A telescope that needs glasses. What could go wrong."},
    {"who": "killa", "mood": "happy", "all": "happy", "act": "cheer", "acts": {"inti": "cheer", "rumi": "wave"}, "shot": "wide", "text": "Everything. Let's go!"},
    {"title": "To be continued", "sub": "Next: glasses for a telescope, 1993", "shot": "wide", "wait": 4.0}
   ]

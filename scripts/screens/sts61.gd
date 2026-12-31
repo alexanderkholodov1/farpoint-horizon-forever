@@ -18,6 +18,7 @@ const CuyActor := preload("res://scripts/story/cuy_actor.gd")
 const Instruments := preload("res://scripts/flight/instruments.gd")
 const WorkPanel := preload("res://scripts/missions/sts61/work_panel.gd")
 const Sound := preload("res://scripts/flight/sound.gd")
+const RetryHints := preload("res://scripts/story/retry_hints.gd")
 const RING_PERIOD := 1.4
 const TOOLBOX := 6
 const FOCUS := """
@@ -131,12 +132,12 @@ func exit() -> void:
 # ===================================================================================== THE INTERFACE
 func _build_ui() -> void:
 	var head := Kit.vbox(2)
-	Kit.place(head, 0, 0, 0, 0, Kit.MARGIN, Kit.MARGIN, 520, 100)
+	Kit.place(head, 0, 0, 0, 0, Kit.title_x(), Kit.MARGIN, 520, 100)
 	add_child(head)
 	var over := Kit.caps(tr("Mission 2 · STS-61 · December 1993"))
 	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.75))
 	head.add_child(over)
-	head.add_child(Kit.lbl(tr("Glasses for a telescope"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T))
+	head.add_child(Kit.over_scene(Kit.lbl(tr("Glasses for a telescope"), Kit.T_CLOCK, Kit.C_GOLD, Kit.FONT_T)))
 	# the clock of this spacewalk
 	var cp := Kit.panel_box(Kit.PAD)
 	Kit.place(cp, 0.5, 0, 0.5, 0, -190, Kit.MARGIN, 190, Kit.MARGIN + 130)
@@ -177,19 +178,24 @@ func _build_ui() -> void:
 	houston = Kit.lbl("", Kit.T_ACTION - 2, Kit.C_TEXT, Kit.FONT_B, true)
 	houston.custom_minimum_size.x = 380
 	hv.add_child(houston)
-	hv.add_child(Kit.rule())
+	if not Kit.compact:
+		hv.add_child(Kit.rule())
 	for i in 3:
 		var row := Kit.lbl("", Kit.T_BODY, Kit.C_DIM, Kit.FONT_R, true)
 		hv.add_child(row)
+		row.visible = not Kit.compact   # on a phone the radio says the step in hand
 		step_rows.append(row)
 	# the toolbox
 	toolbox_panel = Kit.panel_box(Kit.PAD)
-	Kit.place(toolbox_panel, 0.5, 1, 0.5, 1, -560, -210, 560, -Kit.MARGIN)
+	Kit.place(toolbox_panel, 0.5, 1, 0.5, 1, -380 if Kit.compact else -560, -210, 380 if Kit.compact else 560, -Kit.MARGIN)
 	toolbox_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(toolbox_panel)
+	if Kit.compact:
+		Kit.phone_top(head, cp, hp, houston)
+		toolbox_panel.offset_top = -Kit.MARGIN
 	var tv := Kit.vbox(Kit.GAP)
 	toolbox_panel.add_child(tv)
-	tv.add_child(Kit.caps(tr("The toolbox · press 1 to 6 or click")))
+	tv.add_child(Kit.caps(Kit.by_hand(tr("The toolbox · press 1 to 6 or click"), tr("The toolbox · tap a tool"))))
 	toolbox_row = Kit.hbox(Kit.GAP)
 	tv.add_child(toolbox_row)
 	ring = Instruments.TimingRing.new()
@@ -204,7 +210,7 @@ func _build_ui() -> void:
 	work.finished.connect(_on_work_done)
 	msg = Kit.lbl("", Kit.T_SHOUT, Kit.C_GOLD, Kit.FONT_T)
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Kit.place(msg, 0, 0.5, 1, 0.5, 0, -300, 0, -230)
+	Kit.place(msg, 0, 0.5, 1, 0.5, 0, -205, 0, -135)
 	msg.add_theme_constant_override("outline_size", 12)
 	msg.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	msg.visible = false
@@ -258,7 +264,7 @@ func _fill_toolbox() -> void:
 func _tile(n: int, P: Dictionary) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", Kit.flat(Kit.C_CARD, Kit.C_EDGE, 10, 1, 8, 8))
-	pc.custom_minimum_size = Vector2(170, 0)
+	pc.custom_minimum_size = Vector2(118 if Kit.compact else 170, 0)
 	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pc.tooltip_text = tr(P.line)
 	pc.gui_input.connect(func(e: InputEvent):
@@ -269,7 +275,7 @@ func _tile(n: int, P: Dictionary) -> PanelContainer:
 	pc.add_child(v)
 	var icon := PartIcon.new()
 	icon.part = P.id
-	icon.custom_minimum_size = Vector2(150, 62)
+	icon.custom_minimum_size = Vector2(100, 50) if Kit.compact else Vector2(150, 62)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
 	var name_l := Kit.lbl("%d  %s" % [n, tr(P.name)], Kit.T_BODY - 1, Kit.C_TEXT, Kit.FONT_B, true)
@@ -283,8 +289,7 @@ func _start_walk() -> void:
 	phase = "walks"
 	_said.clear()
 	_fill_toolbox()
-	clock_cap.text = tr("Spacewalk %d of 5") % (W.walk + 1) + "  ·  " + str(Wk.crew)
-	clock_note.text = tr("Its real length, %s, run %d times faster") % [_hm(float(Wk.minutes)), int(round(W.speed()))]
+	clock_cap.text = tr("Spacewalk %d of 5") % (W.walk + 1) + "  ·  " + tr(str(Wk.crew))
 	for i in walk_dots.size():
 		walk_dots[i].add_theme_color_override("font_color", Kit.C_OK if i < W.walk else (Kit.C_GOLD if i == W.walk else Kit.C_DIM))
 	_show_step()
@@ -404,7 +409,7 @@ func _pick(id: String) -> void:
 					tw.tween_property(pc, "position:x", pc.position.x + 8, 0.04)
 					tw.tween_property(pc, "position:x", pc.position.x - 8, 0.04)
 				tw.tween_property(pc, "position:x", pc.position.x, 0.04)
-			get_tree().create_timer(1.8).timeout.connect(func():
+			get_tree().create_timer(1.8, false).timeout.connect(func():
 				if is_inside_tree() and phase == "walks" and W.picked == "":
 					_show_step()
 					actors.killa.act = "float")
@@ -439,7 +444,7 @@ const PART_COLOURS := {"rsu": Color(0.85, 0.75, 0.4), "ecu": Color(0.6, 0.7, 0.8
 func _on_work_done(mistakes: int) -> void:
 	var grade := "perfect" if mistakes == 0 else ("good" if mistakes <= 2 else "late")
 	(ring as Instruments.TimingRing).grade(tr(grade.to_upper()), Kit.C_OK if grade == "perfect" else (Kit.C_ACCENT if grade == "good" else Kit.C_WARN))
-	get_tree().create_timer(0.5).timeout.connect(_apply_work.bind(grade))
+	get_tree().create_timer(0.5, false).timeout.connect(_apply_work.bind(grade))
 
 
 func _apply_work(grade: String) -> void:
@@ -448,6 +453,7 @@ func _apply_work(grade: String) -> void:
 	work_box.visible = false
 	toolbox_panel.visible = true
 	var id := W.picked
+	RetryHints.passed("sts61", _step_key())
 	var r := W.press(grade)
 	_fit(id)
 	match r:
@@ -472,6 +478,7 @@ func _press() -> void:
 	(ring as Instruments.TimingRing).grade(tr(grade.to_upper()), col)
 	Kit.UiSound.play("snap")
 	var id := W.picked
+	RetryHints.passed("sts61", _step_key())
 	var r := W.press(grade)
 	_fit(id)
 	match r:
@@ -520,16 +527,19 @@ func _walk_done(all: bool) -> void:
 
 
 var lose_layer: Control
+var hint := {}                 ## The cuy's hint after this step failed again (#28), said again on the radio on the next try.
 
 
 ## Out of time: the screen goes dark and red, the crew slump, and the spacewalk is tried again.
 func _lose() -> void:
+	# a hint from a cuy when this step ran out of time before (#28): on the job in hand, or on finding the part
+	hint = RetryHints.fail("sts61", _step_key(), str(W.current().get("do", "drag")) if W.picked != "" else "pick")
 	phase = "lost"
 	phase_t = 0.0
 	Kit.UiSound.play("error", 0.0)
 	if held and is_instance_valid(held):
 		held.queue_free()
-	houston.text = tr("Press Enter to try this spacewalk again.")
+	houston.text = Kit.by_hand(tr("Press Enter to try this spacewalk again."), tr("Tap Try again to repeat this spacewalk."))
 	for k in actors:
 		actors[k].set_mood("tired")
 		actors[k].act = "hide"
@@ -553,14 +563,23 @@ func _lose() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.custom_minimum_size.x = 900
 	v.add_child(sub)
+	var plate := RetryHints.plate(hint)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(plate)
 	var row := Kit.hbox(Kit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
 	var again := Kit.btn(tr("Try again  ·  Enter"), _retry, Kit.T_BODY)
 	Kit.accent_btn(again, Kit.C_GOLD)
 	row.add_child(again)
+	row.add_child(Kit.btn(tr("Leave the mission"), func(): go(back), Kit.T_BODY))
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.7).set_delay(0.6)
 	again.grab_focus()
+
+
+## The step being done, for the hints' count: its spacewalk and its place in it.
+func _step_key() -> String:
+	return "walk%d.%d" % [W.walk, W.step]
 
 
 func _retry() -> void:
@@ -574,6 +593,8 @@ func _retry() -> void:
 		actors[k].set_mood("determined")
 		actors[k].act = "float"
 	_start_walk()
+	if not hint.is_empty():
+		houston.text = str(hint.who) + ": " + str(hint.text)
 
 
 # ===================================================================================== THE FIRST IMAGE
@@ -595,13 +616,17 @@ func _start_focus() -> void:
 	target = rng.randf_range(0.55, 0.9)
 	dial = 0.0
 	focus_box = Kit.panel_box(Kit.PAD)
-	Kit.place(focus_box, 0.5, 0.5, 0.5, 0.5, -270, -230, 270, 330)
+	if Kit.compact:   # on the left, clear of the clock and the radio
+		Kit.place(focus_box, 0, 1, 0, 1, Kit.MARGIN, -Kit.MARGIN, Kit.MARGIN + 280, -Kit.MARGIN)
+		focus_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	else:
+		Kit.place(focus_box, 0.5, 0.5, 0.5, 0.5, -270, -230, 270, 330)
 	add_child(focus_box)
 	move_child(focus_box, flash.get_index())
 	var v := Kit.vbox(Kit.GAP)
 	focus_box.add_child(v)
 	focus_img = TextureRect.new()
-	focus_img.custom_minimum_size = Vector2(440, 440)
+	focus_img.custom_minimum_size = Vector2(250, 250) if Kit.compact else Vector2(440, 440)
 	focus_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	focus_img.texture = load(W.D.focus.after)
 	var m := ShaderMaterial.new()
@@ -628,7 +653,7 @@ func _start_focus() -> void:
 	row.add_child(dial_bar)
 	sharp_lbl = Kit.lbl("", Kit.T_BODY, Kit.C_GOLD, Kit.FONT_B)
 	row.add_child(sharp_lbl)
-	v.add_child(Kit.lbl(tr("← → or the wheel turn the correction; stop when the stars are points."), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
+	v.add_child(Kit.lbl(Kit.by_hand(tr("← → or the wheel turn the correction; stop when the stars are points."), tr("◀ ▶ turn the correction; stop when the stars are points.")), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	for k in actors:
 		actors[k].act = "float"
 		actors[k].set_mood("curious")
@@ -687,7 +712,7 @@ func _show_photo() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var p := Kit.panel_box(Kit.PAD)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -560, -320, 560, 320)
+	Kit.center_card(p, 1120)
 	add_child(p)
 	var v := Kit.vbox(Kit.GAP)
 	p.add_child(v)
@@ -700,7 +725,7 @@ func _show_photo() -> void:
 		img.texture = load(pair[0])
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		img.custom_minimum_size = Vector2(330, 330)
+		img.custom_minimum_size = Vector2(210, 210) if Kit.compact else Vector2(330, 330)
 		col.add_child(img)
 		col.add_child(Kit.lbl(pair[1], Kit.T_SMALL + 1, Kit.C_DIM, Kit.FONT_B))
 	var side := Kit.vbox(Kit.GAP)
@@ -732,6 +757,11 @@ func _show_photo() -> void:
 
 func _again() -> void:
 	go("sts61", {"campaign": campaign, "then": then_scenes, "back": back})
+
+
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	_again()
 
 
 func _continue() -> void:
@@ -773,9 +803,11 @@ func process(delta: float) -> void:
 			held.global_position = held_from.lerp(spot, smoothstep(0.0, 1.0, work.progress) * 0.85)
 	match phase:
 		"walks":
-			W.update(delta)
+			if not (work_box.visible and work.done):   # a job finished in time has made it: the clock waits for its ✓
+				W.update(delta)
 			var left := W.real_minutes_left()
-			clock.text = _hm(left).replace(" h ", ":").replace(" min", "")
+			clock.text = _hm(left)   # hours and minutes said: "6:43" read as minutes and seconds (#4)
+			clock_note.text = tr("%d s of play left · its real length, %s, run %d times faster") % [int(ceil(W.left)), _hm(float(W.current_walk().minutes)), int(round(W.speed()))]
 			var col: Color = Kit.C_BAD if W.left <= 10.0 else (Kit.C_WARN if W.left <= 20.0 else Kit.C_GOLD)
 			clock.add_theme_color_override("font_color", col if W.left > 10.0 or int(_t * 4.0) % 2 == 0 else Kit.C_TEXT)
 			clock.pivot_offset = clock.size * 0.5
@@ -841,8 +873,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pick(keys[k - KEY_1])
 	elif phase == "walks" and k == KEY_SPACE and W.picked != "":
 		work.key_space()
-	elif k == KEY_ESCAPE:
-		go(back)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -904,6 +934,15 @@ class PartIcon extends Control:
 
 ## The buttons a phone needs now (scripts/ui/touch_keys.gd): the parts are tapped; the work needs its keys.
 func touch_keys() -> Array:
+	if phase == "focus":
+		return [["◀", KEY_A, "right"], ["▶", KEY_D, "right"]]
 	if phase == "walks" and W.picked != "":
-		return [["◀", KEY_A, "left"], ["▶", KEY_D, "left"], ["▼", KEY_S, "left"], [tr("WORK"), KEY_SPACE, "right"]]
+		match work.mode:   # one button a side at most: the job's panel stays clear between them
+			"unroll":
+				return [["▶", KEY_RIGHT, "right"]]
+			"slide":
+				return [["◀", KEY_A, "left"], ["▶", KEY_D, "right"]]
+			"aim":
+				return [["▲", KEY_W, "left"], ["▼", KEY_S, "right"]]
+		return [[tr("WORK"), KEY_SPACE, "right"]]
 	return []

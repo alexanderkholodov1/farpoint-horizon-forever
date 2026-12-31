@@ -41,7 +41,7 @@ func setup(alarm: Dictionary) -> void:
 	custom_minimum_size = Vector2(400, 0)
 	add_child(Kit.caps(tr("Ground control · alarm %s") % str(alarm.get("code", "1202"))))
 	add_child(Kit.lbl(tr("Too many jobs for the computer"), Kit.T_VALUE, Kit.C_TEXT, Kit.FONT_B))
-	add_child(Kit.lbl(tr("The lander's computer has only a few work slots. The rendezvous radar keeps sending jobs the landing does not need. Click the radar's jobs to shed them; keep the landing's. Then call go."), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
+	add_child(Kit.lbl(Kit.by_hand(tr("The lander's computer has only a few work slots. The rendezvous radar keeps sending jobs the landing does not need. Click the radar's jobs to shed them; keep the landing's. Then call go."), tr("The lander's computer has only a few work slots. The rendezvous radar keeps sending jobs the landing does not need. Tap the radar's jobs to shed them; keep the landing's. Then call go.")), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	row = Kit.hbox(Kit.GAP)
 	row.custom_minimum_size.y = 74
 	add_child(row)

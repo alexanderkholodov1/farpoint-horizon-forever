@@ -43,6 +43,18 @@ static func from_preset(preset_id: String):
 	return d
 
 
+## The parts as plain data, to travel with the mission (Mission.rocket), and back.
+func spec() -> Dictionary:
+	return {"stack": stack.duplicate(), "boosters": boosters}
+
+
+static func from_spec(s: Dictionary):
+	var d = load(SELF_PATH).new()
+	d.stack = (s.stack as Array).duplicate()
+	d.boosters = str(s.boosters)
+	return d
+
+
 func copy():
 	var d = load(SELF_PATH).new()
 	d.stack = stack.duplicate()

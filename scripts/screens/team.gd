@@ -31,13 +31,25 @@ func exit() -> void:
 
 func _frame(w: float, h: float, title: String, intro: String) -> VBoxContainer:
 	clear()
-	var p := Kit.panel_box(26)
-	Kit.place(p, 0.5, 0.5, 0.5, 0.5, -w / 2, -h / 2, w / 2, h / 2)
-	add_child(p)
+	var p := Kit.panel_box(14 if Kit.compact else 26)
 	var v := Kit.vbox(10)
-	p.add_child(v)
-	v.add_child(Kit.lbl(title, 30, Kit.C_TEXT, Kit.FONT_T))
-	if intro != "":
+	add_child(p)
+	if Kit.compact:   # a phone: the whole height, the title always in view and the rest scrolls under it
+		Kit.place(p, 0.5, 0, 0.5, 1, -w / 2, Kit.MARGIN, w / 2, -Kit.MARGIN)
+		var all := Kit.vbox(8)
+		p.add_child(all)
+		all.add_child(Kit.lbl(title, 24, Kit.C_TEXT, Kit.FONT_T))
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		all.add_child(sc)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(v)
+	else:
+		Kit.place(p, 0.5, 0.5, 0.5, 0.5, -w / 2, -h / 2, w / 2, h / 2)
+		p.add_child(v)
+		v.add_child(Kit.lbl(title, 30, Kit.C_TEXT, Kit.FONT_T))
+	if intro != "" and not (Kit.compact and _in_room):   # in the room, the stations matter more than the welcome
 		v.add_child(Kit.lbl(intro, 15, Kit.C_DIM, Kit.FONT_R, true))
 	return v
 
@@ -47,7 +59,7 @@ func _steps_of(st: String) -> String:
 	var t: Array = []
 	for s in GameData.STEPS:
 		if s.role == st:
-			t.append(s.title)
+			t.append(tr(s.title))
 	return " · ".join(PackedStringArray(t))
 
 
@@ -57,7 +69,7 @@ func _show_home() -> void:
 	var opts := [
 		[tr("Solo"), tr("You take one station. Three cuyes take the others and work with you."), "solo", Kit.C_GOLD],
 		[tr("Same screen"), tr("Two to four people on one computer, passing the screen. Free stations get their cuy."), "same", null],
-		[tr("Online"), tr("Create a room, share its code, and up to four friends join from their own browsers."), "online", null]]
+		[tr("Online"), tr("Create a room, share its code, and up to three friends join from their own browsers."), "online", null]]
 	for o in opts:
 		var b := Kit.btn(o[0], func(): go("team", {"view": o[2]}), 22, 640)
 		if o[3] != null:   # one main action: playing alone, the quickest way in

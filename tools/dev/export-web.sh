@@ -6,7 +6,7 @@
 # Usage: tools/dev/export-web.sh            then serve build/web (e.g. python -m http.server -d build/web 8000)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-version=$(git describe --tags --always)
+version=$(git describe --tags --match 'v[0-9]*' --always)
 # Any change git sees, tracked or new (ignored files such as build/ do not count), marks the build as not reproducible.
 [ -n "$(git status --porcelain)" ] && version="$version-dirty"
 version=${version#v}
@@ -14,6 +14,9 @@ backup=$(mktemp)
 cp project.godot "$backup"
 trap 'cp "$backup" project.godot; rm -f "$backup"' EXIT
 sed -i "s|^config/version=.*|config/version=\"$version\"|" project.godot
-mkdir -p build/web
+bash tools/engine/get.sh
+rm -rf build/web && mkdir -p build/web
 bash tools/dev/godot.sh --headless --path . --export-release "Web" build/web/index.html
+PY=python3; python3 --version >/dev/null 2>&1 || PY=python
+"$PY" tools/dev/pack-web.py
 echo "Built v$version into build/web"

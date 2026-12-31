@@ -41,6 +41,9 @@ func _ready() -> void:
 	g.go("flight")
 	await _wait(6.0)
 	await _shot("trip")
+	GameState.start_mission("moon_south_pole")   # the mission that lands: the others have no landing place, and show no ground
+	GameState.mission.from_dict({"bus": "medium", "instruments": ["cam_ms", "gamma", "alt"], "panels": "wing_l", "battery": "b1k", "comms": "ka", "adcs": "st", "propulsion": "chem", "launcher": "medium", "orbit": "lunar", "years": 1})
+	GameState.begin_flight(GameState.mission.compute())
 	g.go("landing")
 	await _wait(3.0)
 	await _shot("landing")

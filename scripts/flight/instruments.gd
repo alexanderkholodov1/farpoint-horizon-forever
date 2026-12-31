@@ -27,7 +27,7 @@ class Dial extends Control:
 
 	func _process(delta: float) -> void:
 		_pulse += delta
-		queue_redraw()
+		Kit.redraw_if_new(self, [snappedf(pitch, 0.1), snappedf(marker, 0.1), tolerance, caption, int(_pulse * Kit.LIVE_HZ)])
 
 	func _draw() -> void:
 		var r := minf(size.y - 46.0, size.x - 92.0)
@@ -83,7 +83,7 @@ class Lever extends Control:
 		mouse_default_cursor_shape = Control.CURSOR_VSIZE
 
 	func _process(_d: float) -> void:
-		queue_redraw()
+		Kit.redraw_if_new(self, [snappedf(value, 0.002), title, marks.duplicate()])
 
 	func _slot() -> Rect2:
 		return Rect2(Vector2(size.x / 2.0 - 9.0, 34.0), Vector2(18.0, size.y - 74.0))
@@ -143,14 +143,15 @@ class Gauge extends Control:
 	var _t := 0.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(100, 146) if Kit.compact else Vector2(124, 150)
+		custom_minimum_size = Vector2(100, 152) if Kit.compact else Vector2(124, 150)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(delta: float) -> void:
 		_t += delta
 		_shown = lerpf(_shown, clampf(value, 0.0, 1.2), clampf(delta * 6.0, 0.0, 1.0))
-		queue_redraw()
+		var moves: bool = look == "tank" or (look == "climb" and _shown < 0.995) or (look == "needle" and value >= warn_at)
+		Kit.redraw_if_new(self, [snappedf(_shown, 0.003), text, title, look, color, warn_at, bad_at, value >= warn_at, value >= bad_at, int(_t * Kit.LIVE_HZ) if moves else 0])
 
 	func _draw() -> void:
 		var col := color
@@ -235,7 +236,7 @@ class BigButton extends Control:
 	func _process(delta: float) -> void:
 		_t += delta
 		_down = maxf(0.0, _down - delta * 4.0)
-		queue_redraw()
+		Kit.redraw_if_new(self, [_down, label, lit, color, int(_t * Kit.LIVE_HZ) if lit else 0])
 
 	func press() -> void:
 		_down = 1.0
@@ -310,7 +311,7 @@ class Switch extends Button:
 	func _init() -> void:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(116, 40) if Kit.compact else Vector2(136, 46)
+		custom_minimum_size = Vector2(150, 40) if Kit.compact else Vector2(136, 46)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	func _process(delta: float) -> void:
@@ -322,9 +323,9 @@ class Switch extends Button:
 	func _draw() -> void:
 		var lit: Color = Kit.C_OK
 		draw_style_box(Kit.flat(Color(0.0, 0.01, 0.03, 0.45), Color(Kit.C_TEXT, 0.18), 10, 1, 0, 0), Rect2(Vector2.ZERO, size))
-		var word := TranslationServer.translate(label) + " · P"   # its key
+		var word := Kit.no_key(TranslationServer.translate(label) + " · P")   # its key, for who has keys
 		var fs := 11
-		while fs > 8 and Kit.FONT_B.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 66.0:
+		while fs > 7 and Kit.FONT_B.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 66.0:
 			fs -= 1
 		draw_string(Kit.FONT_B, Vector2(12, size.y * 0.5 + fs * 0.36), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, lit if on else Kit.C_DIM)
 		var track := Rect2(Vector2(size.x - 52.0, size.y * 0.5 - 10.0), Vector2(40.0, 20.0))
@@ -359,7 +360,8 @@ class TimingRing extends Control:
 		_t += delta
 		_grade_t += delta
 		visible = active or _grade_t < 1.6
-		queue_redraw()
+		if visible:
+			queue_redraw()
 
 	func _draw() -> void:
 		var c := size * 0.5
@@ -377,7 +379,7 @@ class TimingRing extends Control:
 			draw_arc(c, r, 0.0, TAU, 72, Color(col, 0.35), 9.0, true)
 			draw_arc(c, r, 0.0, TAU, 72, col, 3.0, true)
 			# the key and the word
-			var word := TranslationServer.translate("SPACE") + "  ·  " + label
+			var word: String = label if Kit.touch() else TranslationServer.translate("SPACE") + "  ·  " + label
 			var w := Kit.FONT_B.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.T_BODY).x + 28.0
 			var box := Rect2(c + Vector2(-w * 0.5, r0 + 26.0), Vector2(w, 30.0))
 			draw_style_box(Kit.flat(Color(0.0, 0.01, 0.04, 0.8), Color(target, 0.9 if on else 0.5 + 0.3 * sin(_t * 8.0)), 8, 2, 0, 0), box)

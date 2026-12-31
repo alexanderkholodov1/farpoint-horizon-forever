@@ -1,0 +1,46 @@
+name: Engine
+
+# Builds the game's own web engine (tools/engine/build.sh) when its recipe changes, and reports its size.
+on:
+  push:
+    paths: ["tools/engine/build.sh", "tools/engine/patches/**", ".github/workflows/engine.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 4.0.11
+      - run: pip install scons==4.10.1
+      - uses: actions/cache@v4
+        with:
+          path: ~/scons-cache
+          key: engine-objects-${{ github.sha }}
+          restore-keys: engine-objects-
+      - name: Build
+        env:
+          SCONS_CACHE_DIR: /home/runner/scons-cache
+        run: bash tools/engine/build.sh "$RUNNER_TEMP/engine" "$RUNNER_TEMP/out/web_nothreads_release.zip"
+      - name: Report the size
+        run: |
+          cd "$RUNNER_TEMP/out" && unzip -qo web_nothreads_release.zip -d t
+          echo "wasm $(stat -c %s t/godot.wasm) bytes, gzip $(gzip -9c t/godot.wasm | wc -c)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish it under the recipe's name
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=$(bash tools/engine/get.sh --name)
+          zip="$RUNNER_TEMP/out/web_nothreads_release.zip"
+          gh release view "$name" >/dev/null 2>&1 || gh release create "$name" --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Web engine $name" --notes "Godot 4.7.2 built for this game by tools/engine/build.sh. Not a release of the game."
+          gh release upload "$name" "$zip" --clobber

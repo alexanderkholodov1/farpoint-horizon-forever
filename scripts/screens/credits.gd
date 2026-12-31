@@ -189,7 +189,7 @@ func _sources(box: VBoxContainer, sections: Array, count: int) -> void:
 	v.add_child(_head(tr("The sources behind every number") + " · " + str(count)))
 	v.add_child(Kit.lbl(tr("Every value, map, photo and model that is not ours comes from somewhere real. Open a section to see where."), Kit.T_LEAD, Kit.C_DIM, Kit.FONT_R, true))
 	for sec in sections:
-		var head := Kit.btn("▸  %s   ·   %d" % [sec.title, sec.entries.size()], func(): pass, Kit.T_BODY)
+		var head := Kit.btn("▶  %s   ·   %d" % [sec.title, sec.entries.size()], func(): pass, Kit.T_BODY)
 		head.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		v.add_child(head)
 		var body := Kit.vbox(6)
@@ -201,7 +201,7 @@ func _sources(box: VBoxContainer, sections: Array, count: int) -> void:
 		var n: int = sec.entries.size()
 		head.pressed.connect(func():
 			body.visible = not body.visible
-			head.text = ("▾  " if body.visible else "▸  ") + "%s   ·   %d" % [title, n])
+			head.text = ("▼  " if body.visible else "▶  ") + "%s   ·   %d" % [title, n])
 
 
 func _ending(box: VBoxContainer) -> void:

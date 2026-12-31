@@ -42,6 +42,10 @@ var stages: Array = []           ## [{"name", "dv", "twr", "ve", "used", "tb"}] 
 var si := 0                      ## Current stage.
 var boosters_attached := false
 var booster_fuel := 0.0          ## 1 full, 0 empty.
+var booster_s := 0.0             ## Their burn time at full throttle (s).
+var booster_g := 0.45            ## What they add to the thrust, in g.
+var by_thrust := false           ## The guidance leans by the thrust there is (fly_timeline), not by height alone.
+var sls := {}                    ## fly_timeline()'s numbers, from the mission's data (launch.sls).
 var flameout := false            ## The current stage is empty and waits for STAGE.
 var lifted := false
 var orbit := false
@@ -96,6 +100,29 @@ func setup(launcher_id: String, payload_kg: float, target_orbit: String) -> void
 		stages.append(st)
 	boosters_attached = with_boosters
 	booster_fuel = 1.0 if with_boosters else 0.0
+	booster_s = 0.4 * float(stages[0].tb)
+	booster_g = 0.45
+
+
+## A rocket whose real burn times are known, after setup(): the boosters burn out at `srb_sep_s` and the first stage
+## at `core_sep_s`, which puts it just short of orbit for a small upper stage to finish. Called for Artemis I's SLS with
+## its mission's `launch` data: the two times are NASA's, everything under `sls` is ours (see its note there).
+func fly_timeline(launch: Dictionary) -> void:
+	sls = launch.sls
+	var made := []
+	for p in [["core", sls.core_dv, sls.core_ve, float(launch.core_sep_s)], ["upper", sls.upper_dv, sls.upper_ve, 0.0]]:
+		var st := {"name": p[0], "dv": p[1], "ve": p[2], "used": 0.0}
+		var mr: float = exp(float(st.dv) / float(st.ve))
+		st.tb = p[3] if p[3] > 0.0 else float(st.ve) * (mr - 1.0) / (mr * float(sls.upper_twr) * g0)
+		st.tau = st.tb * mr / (mr - 1.0)
+		st.twr = float(st.ve) / (st.tau * g0)
+		made.append(st)
+	stages = made
+	boosters_attached = true
+	booster_fuel = 1.0
+	booster_s = float(launch.srb_sep_s)
+	booster_g = sls.booster_g
+	by_thrust = true
 
 
 ## The guidance marker for the present state, degrees from vertical.
@@ -105,6 +132,14 @@ func guidance() -> float:
 	# lying flat by 96 km and a flight computer that follows briskly: a hands-off climb reaches its orbit's height
 	# without overshooting it and falling back (it used to climb 50 km too high and come down for three minutes)
 	var tgt := 90.0 * minf(1.0, sqrt((h - 800.0) / 95000.0))
+	if by_thrust and h > 25000.0 and not flameout:
+		# a long, gentle core stage cannot lie flat by height alone: it points up just as much as it takes to ride a
+		# vertical speed that levels off at sls.level_m
+		var st: Dictionary = stages[si]
+		var a: float = st.ve / (st.tau - st.used) + (booster_g * g0 if boosters_attached and booster_fuel > 0.0 else 0.0)
+		var r := R + h
+		var need: float = GM / (r * r) - vx * vx / r + (clampf((float(sls.level_m) - h) / 100.0, -200.0, 900.0) - vy) / 30.0
+		return clampf(rad_to_deg(acos(clampf(need / maxf(a, 0.1), -0.3, 1.0))), 0.0, 100.0)
 	if h > 60000.0:
 		# a gentle target: the vertical speed that would bring it to 190 km in a minute and a half, followed softly, so
 		# the climb levels off into its orbit (about 172 km) without nodding up and down or pointing at the Earth
@@ -155,8 +190,8 @@ func _physics(dt: float) -> void:
 			flameout = true
 	if boosters_attached:
 		if booster_fuel > 0.0:
-			a += throttle * 0.45 * g0
-			booster_fuel -= throttle * dt / (0.4 * float(stages[0].tb))
+			a += throttle * booster_g * g0
+			booster_fuel -= throttle * dt / booster_s
 		else:
 			a *= 0.92   # empty boosters are dead weight until they are dropped
 	var r := R + h
@@ -211,6 +246,12 @@ func stage() -> String:
 func fuel() -> float:
 	var st: Dictionary = stages[si]
 	return clampf((st.tb - st.used) / st.tb, 0.0, 1.0)
+
+
+## Mission seconds of the current stage's fuel left at full throttle.
+func burn_left() -> float:
+	var st: Dictionary = stages[si]
+	return maxf(0.0, st.tb - st.used)
 
 
 ## Speed toward an orbit at this height, 0 to 1.

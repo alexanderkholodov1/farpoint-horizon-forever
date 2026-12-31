@@ -14,7 +14,8 @@ How a release is made and what has to exist for it. The flow itself is in `AGENT
    nothing open in the milestone, the section written and no note left behind. A person merges it **with a merge
    commit** (the only method `main` allows): `next` stays an ancestor of `main`, so it needs no catching up afterwards,
    every piece's history stays, and `git log --first-parent main` lists one line per release.
-4. `release.yml` then tags it, builds the web game with that version, publishes it to Firebase Hosting, writes the
+4. `release.yml` then tags it, builds the web game with that version, publishes its data on Cloudflare and GitHub Pages and then
+   its page on Firebase Hosting ([web-delivery.md](web-delivery.md)), writes the
    GitHub release from the section, closes the milestone as `vX.Y.Z → vA.B.C` and opens `vA.B.C → next`.
 
 ## Publishing without a stored key (set once)
@@ -44,6 +45,6 @@ The service account may deploy every hosting site of `aklabs-dev`; `firebase.jso
 (`farpoint-horizon-forever`), so a deploy from here never touches another site.
 
 ## Firebase's free limits
-Hosting on the free plan allows 360 MB of transfer per day for the whole project, and a first visit to the game
-downloads about 56 MB (measured 2026-11-16). The `next` preview and production share that budget; issue #11 measures
-the limits and fixes the ones a player could hit.
+Hosting on the free plan allows 360 MB of transfer per day for the whole project, shared by the `next` preview and
+production. A first visit takes 81 KB from it (measured 2026-12-21), about 4,400 first visits a day; the engine and
+the data come from other hosts ([web-delivery.md](web-delivery.md)). Issue #11 measures the online room's limits.

@@ -5,6 +5,7 @@ extends "res://scripts/screens/screen.gd"
 ##   go("reentry", {"craft": "apollo13", "then": [...scenes], "back": "chapters"})
 
 const Reentry := preload("res://scripts/flight/reentry.gd")
+const Progress := preload("res://scripts/story/campaign_progress.gd")
 const Scene3D := preload("res://scripts/flight/flight_scene.gd")
 const Sets := preload("res://scripts/story/sets.gd")
 const EARTH_R := 6000.0                ## The globe under the plasma, scene units (as the launch's horizon).
@@ -71,9 +72,11 @@ func _build() -> void:
 	view.draw.connect(_draw_view)
 	add_child(view)
 	var head := Kit.vbox(4)
-	Kit.place(head, 0, 0, 1, 0, 24 if Kit.compact else 40, 12 if Kit.compact else 24, -40, 140)
+	Kit.place(head, 0, 0, 1, 0, (24 + (58 if Kit.touch() else 0)) if Kit.compact else Kit.title_x(40), 12 if Kit.compact else 24, -40, 140)
 	add_child(head)
-	head.add_child(Kit.caps(tr("Coming home") + "  ·  " + tr(str(R.D.date))))
+	var over := Kit.caps(tr("Coming home") + "  ·  " + tr(str(R.D.date)))
+	over.add_theme_color_override("font_color", Color(Kit.C_ON_DARK, 0.8))   # straight on the sky in both appearances
+	head.add_child(over)
 	title_l = Kit.lbl(tr("Bring them home through the air"), 22 if Kit.compact else 30, Kit.C_ON_DARK, Kit.FONT_T)
 	head.add_child(title_l)
 	hint_l = Kit.lbl("", Kit.T_BODY, Kit.C_GOLD, Kit.FONT_B, true)
@@ -102,6 +105,7 @@ func _build() -> void:
 	var pad_box := Kit.panel_box(8)   # touch controls for the angle (phones), on a card so they read over the clouds
 	if Kit.compact:
 		Kit.place(pad_box, 1, 1, 1, 1, -310, -72, -14, -10)
+		pad_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # longer words widen it to the left, not off screen
 	else:
 		Kit.place(pad_box, 0, 1, 0, 1, 40, -100, 380, -26)
 	add_child(pad_box)
@@ -118,6 +122,14 @@ func _build() -> void:
 	Kit.place(black_l, 0.5, 1, 0.5, 1, -360, -150, 360, -96)
 	add_child(black_l)
 	Kit.legible(black_l, 1.6)
+	# a dark plate behind each line: orange and yellow text were lost against the bright sky and the Earth (#4)
+	for l in [hint_l, black_l]:
+		l.add_theme_stylebox_override("normal", Kit.flat(Color(0.0, 0.01, 0.04, 0.72), Color(1, 1, 1, 0.08), 10, 1, 14, 8))
+	hint_l.add_theme_color_override("font_color", Color(1.0, 0.72, 0.36))   # the plate is dark in both appearances
+	black_l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	if not Kit.compact:
+		hint_l.custom_minimum_size.x = 680
+		hint_l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	Kit.UiSound.play("notify")
 
 
@@ -139,17 +151,22 @@ func process(delta: float) -> void:
 
 
 func _texts() -> void:
+	_say_texts()
+	black_l.visible = black_l.text != ""   # no empty plate
+
+
+func _say_texts() -> void:
 	if R.phase == "plasma":
-		hint_l.text = tr("Keep the arrow inside the bright band: W or ▲ makes it shallower, S or ▼ steeper.")
+		hint_l.text = Kit.by_hand(tr("Keep the arrow inside the bright band: W or ▲ makes it shallower, S or ▼ steeper."), tr("Keep the arrow inside the bright band: ▲ makes it shallower, ▼ steeper."))
 		var side: String = R.off_side()
-		big_l.text = "%s mph" % _num(R.speed_mph())
+		big_l.text = Kit.mph(R.speed_mph())
 		info_l.text = tr("Angle %.1f°.") % R.angle + " " + (tr("Too steep: the heat shield is overheating!") if side == "steep" else (tr("Too shallow: the capsule could skip off the air!") if side == "shallow" else tr("In the corridor. Good.")))
 		black_l.text = (tr("RADIO BLACKOUT · the glowing air blocks the radio.") + " " + tr(str(R.D.blackout_note))) if R.blackout() else ""
 	else:
 		var next_ft: float = float(R.D.drogue_ft) if R.drogue_err < 0.0 else float(R.D.main_ft)
-		hint_l.text = tr("Open the parachutes on their marks: 1 for the drogues at %s ft, 2 for the mains at %s ft.") % [_num(float(R.D.drogue_ft)), _num(float(R.D.main_ft))]
-		big_l.text = "%s ft" % _num(R.height_ft)
-		info_l.text = tr("Next mark: %s ft.") % _num(next_ft) if R.main_err < 0.0 else tr("Under three main parachutes. Splashdown coming.")
+		hint_l.text = tr("Open the parachutes on their marks: 1 for the drogues at %s, 2 for the mains at %s.") % [Kit.feet(float(R.D.drogue_ft)), Kit.feet(float(R.D.main_ft))]
+		big_l.text = Kit.feet(R.height_ft)
+		info_l.text = tr("Next mark: %s.") % Kit.feet(next_ft) if R.main_err < 0.0 else tr("Under three main parachutes. Splashdown coming.")
 		black_l.text = ""
 		pad.get_parent().visible = false
 		chute_btn.visible = R.main_err < 0.0
@@ -161,7 +178,7 @@ func _chute() -> void:
 	if what != "":
 		Kit.UiSound.play("select")
 		var err: float = R.drogue_err if what == "drogue" else R.main_err
-		Kit.toast(self, (tr("Drogues out!") if what == "drogue" else tr("Mains out!")) + "  " + (tr("Right on the mark.") if err < 800.0 else tr("%s ft off the mark.") % _num(err)), Kit.C_OK if err < 800.0 else Kit.C_GOLD, 1.6, 170.0)
+		Kit.toast(self, (tr("Drogues out!") if what == "drogue" else tr("Mains out!")) + "  " + (tr("Right on the mark.") if err < 800.0 else tr("%s off the mark.") % Kit.feet(err)), Kit.C_OK if err < 800.0 else Kit.C_GOLD, 1.6, 170.0)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -178,12 +195,13 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _finish() -> void:
 	Kit.UiSound.play("notify")
+	Progress.set_unfinished(craft, false)   # Apollo 13 is finished once Odyssey is down
 	var n: int = R.stars()
 	var v := Kit.overlay(self, tr("Splashdown!"), 620.0, 360.0, func(): _continue())
 	done_card = v.get_parent().get_parent()
 	v.add_child(Kit.lbl("★".repeat(n) + "☆".repeat(3 - n), 40, Kit.C_GOLD, Kit.FONT_B))
 	v.add_child(Kit.lbl(tr(str(R.D.down_in)) % [str(R.D.craft), tr(str(R.D.date))], Kit.T_BODY, Kit.C_TEXT, Kit.FONT_R, true))
-	v.add_child(Kit.lbl(tr("In the corridor %d %% of the time · drogues %s ft off · mains %s ft off.") % [roundi(R.corridor_quality() * 100.0), _num(R.drogue_err), _num(R.main_err)], Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
+	v.add_child(Kit.lbl(tr("In the corridor %d %% of the time · drogues %s off · mains %s off.") % [roundi(R.corridor_quality() * 100.0), Kit.feet(R.drogue_err), Kit.feet(R.main_err)], Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	v.add_child(Kit.lbl(tr(str(R.D.simplified)) + " " + tr(str(R.D.sources_line)), Kit.T_SMALL, Kit.C_DIM, Kit.FONT_R, true))
 	var row := Kit.hbox(Kit.GAP)
 	v.add_child(row)
@@ -191,16 +209,16 @@ func _finish() -> void:
 	row.add_child(Kit.accent_btn(Kit.btn(tr("Continue · Enter"), func(): _continue(), Kit.T_ACTION), Kit.C_GOLD))
 
 
+## From the top, as the pause card asks (scripts/screens/pause.gd).
+func restart() -> void:
+	go("reentry", {"craft": craft, "then": then_scenes, "back": back})
+
+
 func _continue() -> void:
 	if not then_scenes.is_empty():
 		go("story", {"scenes": then_scenes, "back": back})
 	else:
 		go(back)
-
-
-func _num(x: float) -> String:
-	var v := roundi(x)
-	return "%d,%03d" % [v / 1000, v % 1000] if v >= 1000 else str(v)
 
 
 ## The capsule, blunt heat shield first, tilted by its angle, inside the plasma's glow and its trailing streaks, over
@@ -264,7 +282,7 @@ func _draw_gauge() -> void:
 	var y0: float = y_of.call(float(R.D.corridor_deg[1]))
 	var y1: float = y_of.call(float(R.D.corridor_deg[0]))
 	gauge.draw_rect(Rect2(0, y0, s.x * 0.4, y1 - y0), Color(Kit.C_OK, 0.95))
-	gauge.draw_string(Kit.font_num(), Vector2(s.x * 0.45, y0 - 6.0), tr("corridor"), HORIZONTAL_ALIGNMENT_LEFT, 120, Kit.T_SMALL, Kit.C_OK)
+	gauge.draw_string(Kit.font_num(), Vector2(s.x * 0.45, y0 - 6.0), tr("corridor"), HORIZONTAL_ALIGNMENT_LEFT, 120, Kit.T_SMALL, Color(0.5, 0.8, 1.0))   # the gauge is dark in both appearances
 	var ym: float = y_of.call(R.angle)
 	var col: Color = Kit.C_OK if R.in_corridor() else Kit.C_BAD
 	gauge.draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.42, ym), Vector2(s.x * 0.72, ym - 12), Vector2(s.x * 0.72, ym + 12)]), col)

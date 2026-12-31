@@ -30,7 +30,7 @@ func enter(_args: Dictionary) -> void:
 	body = Kit.vbox(Kit.GAP)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(body)
-	v.add_child(Kit.lbl(tr("Enter goes on · Backspace goes back · Esc pauses a mission · Esc or Enter closes this"), Kit.T_SMALL, Kit.C_DIM))
+	v.add_child(Kit.lbl(Kit.by_hand(tr("Enter goes on · Backspace goes back · Esc pauses a mission · Esc or Enter closes this"), tr("The pause button stops a mission whenever you need")), Kit.T_SMALL, Kit.C_DIM))
 	_show(0)
 
 

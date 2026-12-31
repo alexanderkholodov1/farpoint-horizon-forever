@@ -40,6 +40,7 @@ var state := {}
 ## design edited directly (without going through `patch`) is never lost. Set by GameState.
 var local_mission := Callable()
 var _last_enter := ""
+var _left := {}                   ## Station -> the player who lost the connection while holding it (host only).
 
 
 func _init() -> void:
@@ -175,6 +176,7 @@ func apply_op(op: Dictionary) -> bool:
 			var h := holder(st)
 			if state.stations.has(st) and (h.kind == "bot" or h.pid == op.pid or op.get("force", false)):
 				state.stations[st] = {"kind": "human", "pid": op.pid, "name": String(op.name).substr(0, 24)}
+				_left.erase(st)
 		"release":
 			if state.stations.has(op.st) and (holder(op.st).get("pid", "") == op.pid or op.get("force", false)):
 				state.stations[op.st] = {"kind": "bot"}
@@ -189,7 +191,10 @@ func apply_op(op: Dictionary) -> bool:
 			for st in state.stations:
 				var h := holder(st)
 				if h.kind == "human" and not op.m.has(h.pid):
+					_left[st] = h.pid
 					state.stations[st] = {"kind": "bot"}
+				elif h.kind == "bot" and op.m.has(_left.get(st, "")):   # back after a lost connection
+					state.stations[st] = {"kind": "human", "pid": _left[st], "name": String(op.m[_left[st]]).substr(0, 24)}
 		"patch":
 			var changed_fields := false
 			for k in op.f:
