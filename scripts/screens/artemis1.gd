@@ -1372,6 +1372,21 @@ func _start_chutes() -> void:
 	gauge_cap.text = tr("Height")
 	hint.text = Kit.by_hand(tr("The parachutes: 1 for the drogues, 2 for the mains, each on its mark."), tr("The parachutes: the drogues first, then the mains, each on its mark."))
 	_say("Killa", tr("Through the fire! Now the parachutes!"))
+	_day_sky()
+
+
+## The sky under the parachutes and at splashdown, which was at 12:40 p.m. (below): blue, not the black of space. A sky
+## material, because a plain background colour comes out far brighter than written in the web build.
+func _day_sky() -> void:
+	var ps := ProceduralSkyMaterial.new()
+	ps.sky_top_color = Color(0.08, 0.22, 0.52)
+	ps.sky_horizon_color = Color(0.45, 0.62, 0.82)
+	ps.ground_horizon_color = Color(0.45, 0.62, 0.82)
+	ps.ground_bottom_color = Color(0.03, 0.12, 0.24)
+	ps.sun_angle_max = 1.0
+	var sky := Sky.new()
+	sky.sky_material = ps
+	world.world_env.environment.sky = sky
 
 
 func _chutes(delta: float) -> void:
@@ -1433,9 +1448,6 @@ func _splash() -> void:
 	flash.color = Color(0.7, 0.85, 1.0, 0.7)
 	thump.play()
 	Kit.UiSound.play("fanfare")
-	var env: Environment = world.world_env.environment
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.07, 0.12, 0.2)
 	world.sun.rotation_degrees = Vector3(-70, 30, 0)
 	var sea := Sets.box(world.stage, Vector3(3000, 0.2, 3000), capsule.position + Vector3(0, -0.5, 0), Sets.mat(Color(0.1, 0.25, 0.4), 0.25, 0.2))
 	sea.name = "Sea"
